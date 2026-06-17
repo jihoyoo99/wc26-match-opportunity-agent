@@ -66,6 +66,7 @@ def _parse_match(raw_match: dict, round_name: str) -> Match | None:
         match_number=int(num),
         round=round_name,
         group=raw_match.get("group"),
+        played=_extract_score(raw_match) is not None,
         date=_parse_date(raw_match),
         venue=_parse_venue(raw_match),
         home_team=raw_match.get("team1"),

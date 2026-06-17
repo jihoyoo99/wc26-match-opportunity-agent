@@ -39,6 +39,7 @@ class Match(BaseModel):
     match_number: int
     round: str
     group: str | None = None  # e.g. "Group A"; None for knockout matches
+    played: bool = False  # True once a final score is in
     date: datetime.date | None = None
     venue: Venue | None = None
     home_team: str | None = None

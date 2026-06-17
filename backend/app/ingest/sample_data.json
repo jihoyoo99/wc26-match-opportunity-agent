@@ -1,0 +1,41 @@
+{
+  "name": "World Cup 2026 (bundled offline sample)",
+  "_note": "Illustrative sample so Preview runs offline and deterministically. Not real results. Replace with live data once the source URL is validated.",
+  "rounds": [
+    {
+      "name": "Matchday 1",
+      "matches": [
+        {"num": 1, "date": "2026-06-12", "group": "Group A", "team1": "Mexico", "team2": "Brazil", "city": "Mexico City", "stadium": "Estadio Azteca", "country": "Mexico", "score": {"ft": [1, 2]}},
+        {"num": 2, "date": "2026-06-12", "group": "Group A", "team1": "Croatia", "team2": "Cameroon", "score": {"ft": [3, 0]}},
+        {"num": 3, "date": "2026-06-13", "group": "Group B", "team1": "Argentina", "team2": "Morocco", "score": {"ft": [2, 0]}},
+        {"num": 4, "date": "2026-06-13", "group": "Group B", "team1": "France", "team2": "Japan", "score": {"ft": [1, 1]}},
+        {"num": 5, "date": "2026-06-13", "group": "Group C", "team1": "Spain", "team2": "Ghana", "score": {"ft": [3, 0]}},
+        {"num": 6, "date": "2026-06-13", "group": "Group C", "team1": "Germany", "team2": "United States", "city": "Kansas City", "stadium": "Arrowhead Stadium", "country": "USA", "score": {"ft": [2, 1]}},
+        {"num": 7, "date": "2026-06-14", "group": "Group D", "team1": "England", "team2": "Senegal", "score": {"ft": [2, 0]}},
+        {"num": 8, "date": "2026-06-14", "group": "Group D", "team1": "Netherlands", "team2": "Australia", "score": {"ft": [3, 1]}}
+      ]
+    },
+    {
+      "name": "Matchday 2",
+      "matches": [
+        {"num": 9, "date": "2026-06-22", "group": "Group A", "team1": "Brazil", "team2": "Croatia"},
+        {"num": 10, "date": "2026-06-22", "group": "Group A", "team1": "Cameroon", "team2": "Mexico"},
+        {"num": 11, "date": "2026-06-23", "group": "Group B", "team1": "Argentina", "team2": "France"},
+        {"num": 12, "date": "2026-06-23", "group": "Group B", "team1": "Japan", "team2": "Morocco"},
+        {"num": 13, "date": "2026-06-23", "group": "Group C", "team1": "Spain", "team2": "Germany"},
+        {"num": 14, "date": "2026-06-23", "group": "Group C", "team1": "United States", "team2": "Ghana"},
+        {"num": 15, "date": "2026-06-24", "group": "Group D", "team1": "England", "team2": "Netherlands"},
+        {"num": 16, "date": "2026-06-24", "group": "Group D", "team1": "Australia", "team2": "Senegal"}
+      ]
+    },
+    {
+      "name": "Round of 16",
+      "matches": [
+        {"num": 73, "date": "2026-06-29", "team1": "Winner Group A", "team2": "Runner-up Group B", "city": "Los Angeles", "stadium": "SoFi Stadium", "country": "USA"},
+        {"num": 74, "date": "2026-06-29", "team1": "Winner Group C", "team2": "Runner-up Group D", "city": "East Rutherford", "stadium": "MetLife Stadium", "country": "USA"},
+        {"num": 75, "date": "2026-06-30", "team1": "Winner Group B", "team2": "Runner-up Group A", "city": "Arlington", "stadium": "AT&T Stadium", "country": "USA"},
+        {"num": 76, "date": "2026-06-30", "team1": "Winner Group D", "team2": "Runner-up Group C", "city": "Vancouver", "stadium": "BC Place", "country": "Canada"}
+      ]
+    }
+  ]
+}
