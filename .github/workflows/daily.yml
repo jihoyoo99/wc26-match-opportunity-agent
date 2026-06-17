@@ -1,0 +1,32 @@
+name: Daily digest
+
+# Triggers the deployed instance's token-protected /run-daily once a day, plus a
+# manual button. Render's free tier is the host (no Render cron); this is the
+# scheduler. Requires repo variable RENDER_URL and secret RUN_DAILY_TOKEN.
+
+on:
+  schedule:
+    - cron: "0 13 * * *" # 13:00 UTC daily (adjust to taste; cron may run late)
+  workflow_dispatch:
+
+jobs:
+  run-daily:
+    runs-on: ubuntu-latest
+    steps:
+      - name: POST /run-daily (tolerant of free-tier cold start)
+        env:
+          RENDER_URL: ${{ vars.RENDER_URL }}
+          RUN_DAILY_TOKEN: ${{ secrets.RUN_DAILY_TOKEN }}
+        run: |
+          if [ -z "$RENDER_URL" ] || [ -z "$RUN_DAILY_TOKEN" ]; then
+            echo "Missing RENDER_URL (repo variable) or RUN_DAILY_TOKEN (secret)."; exit 1
+          fi
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /tmp/resp.json -w "%{http_code}" --max-time 150 \
+              -X POST "$RENDER_URL/run-daily" \
+              -H "X-Run-Token: $RUN_DAILY_TOKEN" || echo "000")
+            echo "attempt $attempt -> HTTP $code"; cat /tmp/resp.json 2>/dev/null || true; echo
+            if [ "$code" = "200" ]; then exit 0; fi
+            echo "retrying after possible cold start..."; sleep 30
+          done
+          echo "run-daily did not succeed after retries"; exit 1
