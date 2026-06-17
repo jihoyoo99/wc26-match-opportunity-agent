@@ -5,18 +5,14 @@ and deterministic. This is the regression guard for the South Korea bug: real
 teams must appear in the normalized data.
 """
 
-from pathlib import Path
-
 import pytest
 
-from app.ingest import load_fixture
-
-LIVE = Path(__file__).parent / "fixtures" / "openfootball_2026_live.json"
+from app.ingest import SNAPSHOT_PATH, load_fixture
 
 
 @pytest.fixture
 def data():
-    return load_fixture(LIVE)
+    return load_fixture(SNAPSHOT_PATH)
 
 
 def _group(data, name):

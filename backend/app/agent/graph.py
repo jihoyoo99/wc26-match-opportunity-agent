@@ -21,8 +21,9 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from app.config import get_settings
 from app.digest import DigestNarrator, compose_reasons
-from app.ingest import load_fixture
+from app.ingest import load_fixture, load_live
 from app.models import Match, Opportunity, OpportunityTeam, Preferences, TournamentData
 from app.notify import Notifier, render_digest
 from app.pricing import EstimatedPriceProvider, PriceContext, PriceEstimate
@@ -100,9 +101,14 @@ def load_prefs(state: AgentState) -> dict:
 
 
 def ingest(state: AgentState) -> dict:
-    # Tests inject tournament data directly; otherwise load the bundled sample.
+    # Tests inject tournament data directly. Otherwise: live feed (cached, with
+    # snapshot fallback) in production, or the bundled offline sample when live
+    # data is disabled (tests/dev) — keeping those runs deterministic.
     if state.get("tournament") is not None:
         return {}
+    settings = get_settings()
+    if settings.use_live_data:
+        return {"tournament": load_live(ttl_seconds=settings.live_data_ttl_seconds)}
     return {"tournament": load_fixture(_SAMPLE_DATA)}
 
 

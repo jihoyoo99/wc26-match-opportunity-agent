@@ -2,7 +2,7 @@
 // error with a retry, an empty state that explains the default behaviour, or
 // the ranked list of opportunity cards.
 
-import { CircleAlert, Loader2, RotateCw, SearchX } from "lucide-react";
+import { CircleAlert, Info, Loader2, RotateCw, SearchX } from "lucide-react";
 
 import type { Opportunity } from "../lib/types";
 import OpportunityCard from "./OpportunityCard";
@@ -90,6 +90,14 @@ export default function Dashboard({ opportunities, loading, error, onRetry }: Da
           !error &&
           count > 0 && <span className="shrink-0 text-[13px] text-ink-mute">{count} ranked</span>
         )}
+      </div>
+
+      <div className="mb-5 flex items-start gap-1.5 rounded-lg border border-line bg-paper px-3 py-2 text-[12px] leading-relaxed text-ink-mute">
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+        <span>
+          Projections cover the group stage and the Round of 32. Deeper knockout
+          rounds (Round of 16 onward) and best-third paths aren't projected yet.
+        </span>
       </div>
 
       {error ? (

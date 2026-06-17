@@ -8,22 +8,19 @@ bug.
 """
 
 from datetime import date
-from pathlib import Path
 
 import pytest
 
 from app.agent import run_preview
-from app.ingest import load_fixture
+from app.ingest import SNAPSHOT_PATH, load_fixture
 from app.models import Preferences
 from app.projection import parse_placeholder
 from app.projection import project as project_slots
 
-LIVE = Path(__file__).parent / "fixtures" / "openfootball_2026_live.json"
-
 
 @pytest.fixture
 def data():
-    return load_fixture(LIVE)
+    return load_fixture(SNAPSHOT_PATH)
 
 
 def test_parse_handles_live_group_forms_and_defers_the_rest():

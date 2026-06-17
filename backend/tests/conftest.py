@@ -18,6 +18,9 @@ def _offline_settings(monkeypatch):
     """
     for var in ("ANTHROPIC_API_KEY", "SMTP_HOST", "SMTP_USER", "SMTP_PASS", "RUN_DAILY_TOKEN"):
         monkeypatch.setenv(var, "")
+    # Never hit the live feed in tests: the agent's default ingest uses the
+    # bundled offline sample instead.
+    monkeypatch.setenv("USE_LIVE_DATA", "false")
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()

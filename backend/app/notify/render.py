@@ -18,6 +18,11 @@ _CAVEAT = (
     "official transfer feature."
 )
 
+_SCOPE_NOTE = (
+    "Projections cover the group stage and the Round of 32. Deeper knockout rounds "
+    "(Round of 16 onward) and best-third placement paths aren't projected yet."
+)
+
 
 class RenderedDigest(BaseModel):
     subject: str
@@ -39,8 +44,12 @@ def render_digest(opportunities: list[Opportunity]) -> RenderedDigest:
         body = "No opportunities matched your preferences today."
         return RenderedDigest(
             subject=subject,
-            text=f"{body}\n\n{_CAVEAT}\n",
-            html=f"<p>{body}</p><hr><p style='color:#666;font-size:12px'>{_CAVEAT}</p>",
+            text=f"{body}\n\n{_SCOPE_NOTE}\n\n{_CAVEAT}\n",
+            html=(
+                f"<p>{body}</p><hr>"
+                f"<p style='color:#666;font-size:12px'>{_SCOPE_NOTE}</p>"
+                f"<p style='color:#666;font-size:12px'>{_CAVEAT}</p>"
+            ),
         )
 
     text_lines = ["Your ranked World Cup 2026 ticket opportunities:\n"]
@@ -82,10 +91,11 @@ def render_digest(opportunities: list[Opportunity]) -> RenderedDigest:
 
     return RenderedDigest(
         subject=subject,
-        text="\n".join(text_lines) + f"\n{_CAVEAT}\n",
+        text="\n".join(text_lines) + f"\n{_SCOPE_NOTE}\n\n{_CAVEAT}\n",
         html=(
             "<h2>World Cup 2026 ticket opportunities</h2>"
             f"<ol>{''.join(html_items)}</ol>"
-            f"<hr><p style='color:#666;font-size:12px'>{_CAVEAT}</p>"
+            f"<hr><p style='color:#666;font-size:12px'>{_SCOPE_NOTE}</p>"
+            f"<p style='color:#666;font-size:12px'>{_CAVEAT}</p>"
         ),
     )

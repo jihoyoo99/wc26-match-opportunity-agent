@@ -9,6 +9,7 @@ scores here (plain Python arithmetic; no LLM). Missing venue data degrades to
 from __future__ import annotations
 
 import json
+import time
 from collections import defaultdict
 from collections.abc import Iterator
 from datetime import date
@@ -18,10 +19,13 @@ import httpx
 
 from app.models import Group, Match, Standing, TournamentData, Venue
 
-# Best-guess live source; confirm the exact path against live data at the
-# live-fetch step. Tests and development run off the bundled fixture instead.
+# Pinned to a commit SHA (validated at step 8.5a) so the schema can't drift
+# under us. fetch_live runs only in production; tests and dev use the bundled
+# snapshot or the recorded sample. See docs/data_source.md.
+OPENFOOTBALL_2026_SHA = "3d9e44b3244737b74277c66d454a71a62aa1e361"
 OPENFOOTBALL_2026_URL = (
-    "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json"
+    "https://raw.githubusercontent.com/openfootball/worldcup.json/"
+    f"{OPENFOOTBALL_2026_SHA}/2026/worldcup.json"
 )
 
 Score = tuple[int, int]
@@ -185,3 +189,51 @@ def fetch_live(
     finally:
         if owns_client:
             client.close()
+
+
+# Bundled real snapshot (pinned to OPENFOOTBALL_2026_SHA): the offline fallback
+# when a live fetch can't happen, and the live tests' data source.
+SNAPSHOT_PATH = Path(__file__).resolve().parent / "openfootball_2026_snapshot.json"
+
+
+def load_snapshot() -> TournamentData:
+    """Load the bundled real snapshot (no network)."""
+    return load_fixture(SNAPSHOT_PATH)
+
+
+# In-process last-good cache. Preview re-runs the agent on every change, so we
+# fetch at most once per TTL and reuse the result — fast, and kind to the feed.
+_live_cache: dict[str, object] = {"data": None, "at": 0.0}
+
+
+def _reset_live_cache() -> None:
+    """Clear the cache (test hygiene)."""
+    _live_cache["data"] = None
+    _live_cache["at"] = 0.0
+
+
+def load_live(
+    *,
+    url: str = OPENFOOTBALL_2026_URL,
+    ttl_seconds: float = 1800,
+    client: httpx.Client | None = None,
+) -> TournamentData:
+    """Live tournament data with a TTL cache and graceful fallbacks.
+
+    Order: fresh cache -> live fetch -> last-good cache -> bundled snapshot. So
+    the app never returns empty just because the feed is slow, down, or has
+    drifted — the worst case is real but slightly stale data.
+    """
+    now = time.monotonic()
+    cached = _live_cache["data"]
+    if cached is not None and now - float(_live_cache["at"]) < ttl_seconds:
+        return cached  # type: ignore[return-value]
+    try:
+        data = fetch_live(url, client=client)
+    except Exception:
+        if cached is not None:
+            return cached  # type: ignore[return-value]
+        return load_snapshot()
+    _live_cache["data"] = data
+    _live_cache["at"] = now
+    return data

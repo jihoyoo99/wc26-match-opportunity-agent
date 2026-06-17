@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     # --- Optional: fresher standings from API-Football ---
     api_football_key: str | None = None
 
+    # --- Live data feed (openfootball). Off => use the bundled offline sample,
+    # which keeps tests/dev deterministic and network-free. ---
+    use_live_data: bool = True
+    live_data_ttl_seconds: int = 1800
+
     # --- Storage ---
     database_path: str = "worldcup_agent.db"
 
