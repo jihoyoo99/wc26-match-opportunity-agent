@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
@@ -40,6 +41,12 @@ def _extract_score(raw_match: dict) -> Score | None:
 
 
 def _parse_venue(raw_match: dict) -> Venue | None:
+    # Live data gives one ``ground`` string (e.g. "Boston (Foxborough)"); the
+    # older format splits it into stadium/city/country. We surface ``ground`` as
+    # the city so the existing display path ("City, Country" / city) shows it.
+    ground = raw_match.get("ground")
+    if ground:
+        return Venue(name="", city=ground, country="")
     stadium = raw_match.get("stadium")
     city = raw_match.get("city")
     country = raw_match.get("country")
@@ -58,12 +65,9 @@ def _parse_date(raw_match: dict) -> date | None:
         return None
 
 
-def _parse_match(raw_match: dict, round_name: str) -> Match | None:
-    num = raw_match.get("num")
-    if num is None:
-        return None  # can't form a stable slot id without a match number
+def _parse_match(raw_match: dict, round_name: str, match_number: int) -> Match:
     return Match(
-        match_number=int(num),
+        match_number=match_number,
         round=round_name,
         group=raw_match.get("group"),
         played=_extract_score(raw_match) is not None,
@@ -105,30 +109,53 @@ def _standings_for(teams: set[str], results: list[tuple[str, str, Score]]) -> li
     )
 
 
+def _iter_old(raw: dict) -> Iterator[tuple[dict, str, int]]:
+    """Older openfootball shape: ``rounds[]`` of matches that carry their ``num``."""
+    for rnd in raw.get("rounds", []):
+        round_name = rnd.get("name", "")
+        for raw_match in rnd.get("matches", []):
+            num = raw_match.get("num")
+            if num is not None:  # without a number we can't form a stable slot id
+                yield raw_match, round_name, int(num)
+
+
+def _iter_flat(raw: dict) -> Iterator[tuple[dict, str, int]]:
+    """Live openfootball shape: a flat ``matches[]`` with no numbers — the match
+    number is the 1-indexed position (group 1-72, R32 73-88, ... Final 104), and
+    ``round`` lives on each match. Knockout placeholders (W74 etc.) resolve
+    against these positional numbers.
+    """
+    for position, raw_match in enumerate(raw.get("matches", []), start=1):
+        yield raw_match, raw_match.get("round", ""), position
+
+
 def normalize(raw: dict) -> TournamentData:
-    """Turn an openfootball-shaped dict into matches + standings tables."""
+    """Turn either openfootball shape into matches + derived standings tables.
+
+    Detects the schema (older ``rounds[]`` vs live flat ``matches[]``) and feeds
+    both through one builder. Standings are computed from completed group-match
+    scores; knockout matches (no group) don't affect any table.
+    """
+    pairs = _iter_old(raw) if "rounds" in raw else _iter_flat(raw)
+
     matches: list[Match] = []
     group_teams: dict[str, set[str]] = defaultdict(set)
     group_results: dict[str, list[tuple[str, str, Score]]] = defaultdict(list)
 
-    for rnd in raw.get("rounds", []):
-        round_name = rnd.get("name", "")
-        for raw_match in rnd.get("matches", []):
-            match = _parse_match(raw_match, round_name)
-            if match is None:
-                continue
-            matches.append(match)
+    for raw_match, round_name, number in pairs:
+        match = _parse_match(raw_match, round_name, number)
+        matches.append(match)
 
-            group = match.group
-            if not group:
-                continue
-            if match.home_team:
-                group_teams[group].add(match.home_team)
-            if match.away_team:
-                group_teams[group].add(match.away_team)
-            score = _extract_score(raw_match)
-            if score is not None and match.home_team and match.away_team:
-                group_results[group].append((match.home_team, match.away_team, score))
+        group = match.group
+        if not group:
+            continue
+        if match.home_team:
+            group_teams[group].add(match.home_team)
+        if match.away_team:
+            group_teams[group].add(match.away_team)
+        score = _extract_score(raw_match)
+        if score is not None and match.home_team and match.away_team:
+            group_results[group].append((match.home_team, match.away_team, score))
 
     groups = [
         Group(name=group, standings=_standings_for(group_teams[group], group_results[group]))
