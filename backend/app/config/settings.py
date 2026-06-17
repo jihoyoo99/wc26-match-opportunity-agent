@@ -42,8 +42,17 @@ class Settings(BaseSettings):
     # --- Storage ---
     database_path: str = "worldcup_agent.db"
 
-    # --- Public read-only demo flag ---
+    # --- Public read-only demo flag (locks the UI only; never /run-daily) ---
     demo_mode: bool = False
+
+    # --- Owner's daily digest config (the deployed instance). Kept in env so it
+    # survives the ephemeral filesystem and stays independent of the demo seed.
+    # digest_recipient is a secret (set in Render); digest_teams is non-secret.
+    # When either is set, /run-daily uses these instead of the stored prefs. ---
+    digest_recipient: str | None = None
+    digest_teams: str | None = None  # comma-separated, e.g. "Brazil,Mexico"
+    digest_matchup_weight: float = 0.5
+    digest_max_price: float | None = None
 
 
 @lru_cache

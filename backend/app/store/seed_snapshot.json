@@ -1,0 +1,262 @@
+{
+  "run_at": "2026-06-17T08:00:00+00:00",
+  "preferences": {
+    "teams": [
+      "Brazil",
+      "Mexico",
+      "South Korea"
+    ],
+    "max_price": null,
+    "matchup_vs_price_weight": 0.6,
+    "email": null,
+    "raw_text": null
+  },
+  "opportunities": [
+    {
+      "slot_id": "M16",
+      "match_label": "Brazil vs Haiti",
+      "round": "Matchday 9",
+      "venue": "",
+      "city": "Philadelphia",
+      "country": "",
+      "location": "Philadelphia",
+      "date": "2026-06-19",
+      "projected_team": "Brazil",
+      "probability": 1.0,
+      "teams": [
+        {
+          "team": "Brazil",
+          "probability": 1.0
+        }
+      ],
+      "face_value_low": 560.0,
+      "face_value_high": 2000.0,
+      "estimated_price_low": 1410.27,
+      "estimated_price_high": 5036.67,
+      "is_estimate": true,
+      "score": 36.6,
+      "reason": "Brazil face Haiti in the group stage at Philadelphia - est. $1,410-$5,037 vs $560-$2,000 face (estimate).",
+      "link": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/tickets"
+    },
+    {
+      "slot_id": "M17",
+      "match_label": "Scotland vs Brazil",
+      "round": "Matchday 14",
+      "venue": "",
+      "city": "Miami (Miami Gardens)",
+      "country": "",
+      "location": "Miami (Miami Gardens)",
+      "date": "2026-06-24",
+      "projected_team": "Brazil",
+      "probability": 1.0,
+      "teams": [
+        {
+          "team": "Brazil",
+          "probability": 1.0
+        }
+      ],
+      "face_value_low": 560.0,
+      "face_value_high": 2000.0,
+      "estimated_price_low": 1372.93,
+      "estimated_price_high": 4903.33,
+      "is_estimate": true,
+      "score": 36.6,
+      "reason": "Brazil face Scotland in the group stage at Miami (Miami Gardens) - est. $1,373-$4,903 vs $560-$2,000 face (estimate).",
+      "link": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/tickets"
+    },
+    {
+      "slot_id": "M4",
+      "match_label": "Mexico vs South Korea",
+      "round": "Matchday 8",
+      "venue": "",
+      "city": "Guadalajara (Zapopan)",
+      "country": "",
+      "location": "Guadalajara (Zapopan)",
+      "date": "2026-06-18",
+      "projected_team": "Mexico",
+      "probability": 1.0,
+      "teams": [
+        {
+          "team": "Mexico",
+          "probability": 1.0
+        },
+        {
+          "team": "South Korea",
+          "probability": 1.0
+        }
+      ],
+      "face_value_low": 560.0,
+      "face_value_high": 2000.0,
+      "estimated_price_low": 1339.33,
+      "estimated_price_high": 4783.33,
+      "is_estimate": true,
+      "score": 29.400000000000006,
+      "reason": "Mexico and South Korea (all yours) meet in the group stage at Guadalajara (Zapopan) - est. $1,339-$4,783 vs $560-$2,000 face (estimate).",
+      "link": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/tickets"
+    },
+    {
+      "slot_id": "M5",
+      "match_label": "Czech Republic vs Mexico",
+      "round": "Matchday 14",
+      "venue": "",
+      "city": "Mexico City",
+      "country": "",
+      "location": "Mexico City",
+      "date": "2026-06-24",
+      "projected_team": "Mexico",
+      "probability": 1.0,
+      "teams": [
+        {
+          "team": "Mexico",
+          "probability": 1.0
+        }
+      ],
+      "face_value_low": 560.0,
+      "face_value_high": 2000.0,
+      "estimated_price_low": 1294.53,
+      "estimated_price_high": 4623.33,
+      "is_estimate": true,
+      "score": 29.400000000000006,
+      "reason": "Mexico face Czech Republic in the group stage at Mexico City - est. $1,295-$4,623 vs $560-$2,000 face (estimate).",
+      "link": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/tickets"
+    },
+    {
+      "slot_id": "M6",
+      "match_label": "South Africa vs South Korea",
+      "round": "Matchday 14",
+      "venue": "",
+      "city": "Monterrey (Guadalupe)",
+      "country": "",
+      "location": "Monterrey (Guadalupe)",
+      "date": "2026-06-24",
+      "projected_team": "South Korea",
+      "probability": 1.0,
+      "teams": [
+        {
+          "team": "South Korea",
+          "probability": 1.0
+        }
+      ],
+      "face_value_low": 90.0,
+      "face_value_high": 500.0,
+      "estimated_price_low": 204.9,
+      "estimated_price_high": 1138.33,
+      "is_estimate": true,
+      "score": 27.6,
+      "reason": "South Korea face South Africa in the group stage at Monterrey (Guadalupe) - est. $205-$1,138 vs $90-$500 face (estimate).",
+      "link": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/tickets"
+    },
+    {
+      "slot_id": "M79",
+      "match_label": "Round of 32 - Mexico City",
+      "round": "Round of 32",
+      "venue": "",
+      "city": "Mexico City",
+      "country": "",
+      "location": "Mexico City",
+      "date": "2026-06-30",
+      "projected_team": "Mexico",
+      "probability": 0.38142899284575615,
+      "teams": [
+        {
+          "team": "Mexico",
+          "probability": 0.38142899284575615
+        },
+        {
+          "team": "South Korea",
+          "probability": 0.36892426307105125
+        }
+      ],
+      "face_value_low": 140.0,
+      "face_value_high": 700.0,
+      "estimated_price_low": 303.25,
+      "estimated_price_high": 1516.27,
+      "is_estimate": true,
+      "score": 12.587156763909952,
+      "reason": "Your teams could reach this Round of 32 slot at Mexico City (Mexico 38%, South Korea 37%) - est. $303-$1,516 vs $140-$700 face (estimate).",
+      "link": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/tickets"
+    },
+    {
+      "slot_id": "M73",
+      "match_label": "Round of 32 - Los Angeles (Inglewood)",
+      "round": "Round of 32",
+      "venue": "",
+      "city": "Los Angeles (Inglewood)",
+      "country": "",
+      "location": "Los Angeles (Inglewood)",
+      "date": "2026-06-28",
+      "projected_team": "Mexico",
+      "probability": 0.33179059172730824,
+      "teams": [
+        {
+          "team": "South Korea",
+          "probability": 0.33273110707550996
+        },
+        {
+          "team": "Mexico",
+          "probability": 0.33179059172730824
+        }
+      ],
+      "face_value_low": 140.0,
+      "face_value_high": 700.0,
+      "estimated_price_low": 304.9,
+      "estimated_price_high": 1524.51,
+      "is_estimate": true,
+      "score": 10.949089527001172,
+      "reason": "Your teams could reach this Round of 32 slot at Los Angeles (Inglewood) (South Korea 33%, Mexico 33%) - est. $305-$1,525 vs $140-$700 face (estimate).",
+      "link": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/tickets"
+    },
+    {
+      "slot_id": "M75",
+      "match_label": "Round of 32 - Monterrey (Guadalupe)",
+      "round": "Round of 32",
+      "venue": "",
+      "city": "Monterrey (Guadalupe)",
+      "country": "",
+      "location": "Monterrey (Guadalupe)",
+      "date": "2026-06-29",
+      "projected_team": "Brazil",
+      "probability": 0.25288660687696973,
+      "teams": [
+        {
+          "team": "Brazil",
+          "probability": 0.25288660687696973
+        }
+      ],
+      "face_value_low": 140.0,
+      "face_value_high": 700.0,
+      "estimated_price_low": 319.32,
+      "estimated_price_high": 1596.61,
+      "is_estimate": true,
+      "score": 10.166041596454182,
+      "reason": "Brazil have a 25% shot at this Round of 32 slot at Monterrey (Guadalupe) - est. $319-$1,597 vs $140-$700 face (estimate).",
+      "link": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/tickets"
+    },
+    {
+      "slot_id": "M76",
+      "match_label": "Round of 32 - Houston",
+      "round": "Round of 32",
+      "venue": "",
+      "city": "Houston",
+      "country": "",
+      "location": "Houston",
+      "date": "2026-06-29",
+      "projected_team": "Brazil",
+      "probability": 0.21246929820565696,
+      "teams": [
+        {
+          "team": "Brazil",
+          "probability": 0.21246929820565696
+        }
+      ],
+      "face_value_low": 140.0,
+      "face_value_high": 700.0,
+      "estimated_price_low": 317.62,
+      "estimated_price_high": 1588.12,
+      "is_estimate": true,
+      "score": 8.54126578786741,
+      "reason": "Brazil have a 21% shot at this Round of 32 slot at Houston - est. $318-$1,588 vs $140-$700 face (estimate).",
+      "link": "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/tickets"
+    }
+  ]
+}
