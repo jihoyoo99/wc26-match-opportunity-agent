@@ -103,6 +103,9 @@ class Opportunity(BaseModel):
 class Snapshot(BaseModel):
     run_at: datetime.datetime
     opportunities: list[Opportunity] = Field(default_factory=list)
+    # The preferences that produced this run — stored so the read-only demo can
+    # render the setup panel and the cards from one consistent record.
+    preferences: Preferences | None = None
 
 
 # --- Ingestion output -------------------------------------------------------

@@ -14,7 +14,7 @@ from __future__ import annotations
 import datetime
 import json
 
-from app.models import Opportunity, Snapshot
+from app.models import Opportunity, Preferences, Snapshot
 from app.store.db import connect, init_db
 
 
@@ -37,12 +37,17 @@ class HistoryStore:
     # --- Snapshots (full ranked list per run) -------------------------------
 
     def save_snapshot(self, snapshot: Snapshot) -> int:
-        payload = json.dumps([o.model_dump(mode="json") for o in snapshot.opportunities])
+        opportunities = json.dumps([o.model_dump(mode="json") for o in snapshot.opportunities])
+        preferences = (
+            json.dumps(snapshot.preferences.model_dump(mode="json"))
+            if snapshot.preferences is not None
+            else None
+        )
         conn = connect(self.db_path)
         try:
             cur = conn.execute(
-                "INSERT INTO snapshots (run_at, opportunities) VALUES (?, ?)",
-                (snapshot.run_at.isoformat(), payload),
+                "INSERT INTO snapshots (run_at, opportunities, preferences) VALUES (?, ?, ?)",
+                (snapshot.run_at.isoformat(), opportunities, preferences),
             )
             conn.commit()
             return int(cur.lastrowid)
@@ -53,16 +58,22 @@ class HistoryStore:
         conn = connect(self.db_path)
         try:
             row = conn.execute(
-                "SELECT run_at, opportunities FROM snapshots ORDER BY id DESC LIMIT 1"
+                "SELECT run_at, opportunities, preferences FROM snapshots ORDER BY id DESC LIMIT 1"
             ).fetchone()
         finally:
             conn.close()
         if row is None:
             return None
         opportunities = [Opportunity.model_validate(d) for d in json.loads(row["opportunities"])]
+        preferences = (
+            Preferences.model_validate(json.loads(row["preferences"]))
+            if row["preferences"]
+            else None
+        )
         return Snapshot(
             run_at=datetime.datetime.fromisoformat(row["run_at"]),
             opportunities=opportunities,
+            preferences=preferences,
         )
 
     # --- Emitted digests (audit log) ----------------------------------------

@@ -12,7 +12,9 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.api.config import router as config_router
 from app.api.health import router as health_router
+from app.api.opportunities import router as opportunities_router
 from app.api.preferences import router as preferences_router
 from app.api.preview import router as preview_router
 from app.api.run_daily import router as run_daily_router
@@ -21,8 +23,10 @@ app = FastAPI(title="World Cup 2026 Match Opportunity Agent")
 
 # Register API routers first so they always win over the SPA catch-all below.
 app.include_router(health_router)
+app.include_router(config_router)
 app.include_router(preferences_router)
 app.include_router(preview_router)
+app.include_router(opportunities_router)
 app.include_router(run_daily_router)
 
 # The built frontend (``vite build`` -> ``frontend/dist``). Absent in pure-API

@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from app.models import Opportunity, OpportunityTeam, Snapshot
+from app.models import Opportunity, OpportunityTeam, Preferences, Snapshot
 from app.store import HistoryStore
 from app.store.db import connect
 
@@ -56,6 +56,21 @@ def test_snapshot_round_trip(store):
     assert got.opportunities[0].date == date(2026, 6, 30)
     assert got.opportunities[0].score == 92.0
     assert [t.team for t in got.opportunities[1].teams] == ["South Korea", "Mexico"]
+
+
+def test_snapshot_round_trips_preferences(store):
+    store.save_snapshot(
+        Snapshot(
+            run_at=RUN_AT,
+            preferences=Preferences(teams=["Brazil"], max_price=400, email="a@b.com"),
+            opportunities=[_opp("M1", ["Brazil"])],
+        )
+    )
+    got = store.latest_snapshot()
+    assert got.preferences is not None
+    assert got.preferences.teams == ["Brazil"]
+    assert got.preferences.max_price == 400
+    assert got.preferences.email == "a@b.com"
 
 
 def test_latest_returns_the_most_recent(store):

@@ -371,7 +371,11 @@ def persist(state: AgentState) -> dict:
     store = HistoryStore(db_path)
     # Always record the snapshot — even a nothing-new run updates the "as of"
     # timestamp, so "it ran, nothing new" stays distinguishable from "didn't run".
-    store.save_snapshot(Snapshot(run_at=run_at, opportunities=opportunities))
+    # Store the preferences too, so the read-only demo renders the panel and the
+    # cards from one consistent record.
+    store.save_snapshot(
+        Snapshot(run_at=run_at, opportunities=opportunities, preferences=state.get("preferences"))
+    )
     return {"run_at": run_at, "new_opportunities": store.new_opportunities(opportunities)}
 
 

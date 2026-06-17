@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS preferences (
 CREATE TABLE IF NOT EXISTS snapshots (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     run_at         TEXT    NOT NULL,
-    opportunities  TEXT    NOT NULL DEFAULT '[]'
+    opportunities  TEXT    NOT NULL DEFAULT '[]',
+    preferences    TEXT
 );
 
 CREATE TABLE IF NOT EXISTS digests (
@@ -57,11 +58,21 @@ def connect(db_path: str) -> sqlite3.Connection:
     return conn
 
 
+def _ensure_column(conn: sqlite3.Connection, table: str, column: str, decl: str) -> None:
+    """Add a column to an existing table if it's missing (a tiny migration so a
+    DB created by an earlier build picks up new columns without being rebuilt)."""
+    existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+    if column not in existing:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {decl}")
+
+
 def init_db(db_path: str) -> None:
     """Create tables if they don't already exist. Safe to call repeatedly."""
     conn = connect(db_path)
     try:
         conn.executescript(SCHEMA)
+        # Snapshots gained `preferences` after the table first shipped.
+        _ensure_column(conn, "snapshots", "preferences", "TEXT")
         conn.commit()
     finally:
         conn.close()
