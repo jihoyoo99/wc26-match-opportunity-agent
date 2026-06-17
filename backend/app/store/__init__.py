@@ -1,0 +1,5 @@
+"""Persistence.
+
+SQLite store. Tables: preferences, snapshots, digests, alerts_sent. Single
+source of truth for preferences and history across runs.
+"""
