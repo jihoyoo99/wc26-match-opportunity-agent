@@ -99,3 +99,21 @@ class TournamentData(BaseModel):
 
     matches: list[Match] = Field(default_factory=list)
     groups: list[Group] = Field(default_factory=list)
+
+
+# --- Projection -------------------------------------------------------------
+
+
+class SlotProjection(BaseModel):
+    """One physical team-slot in a knockout match and who is likely to fill it."""
+
+    slot_id: str
+    match_number: int
+    round: str
+    group: str | None = None  # the group that feeds this slot, if known
+    position: int | None = None  # 1 = group winner, 2 = group runner-up
+    placeholder: str | None = None  # raw bracket text, e.g. "Winner Group A"
+    projected_team: str | None = None
+    probability: float = 0.0  # P(projected_team fills this slot), 0..1
+    date: datetime.date | None = None
+    venue: Venue | None = None
