@@ -55,7 +55,7 @@ function describeError(e: unknown): string {
 function TopBar() {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-paper/85 backdrop-blur-sm">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-2.5">
           <span className="h-2.5 w-2.5 rounded-full bg-pitch-500" aria-hidden />
           <span className="font-display text-[15px] tracking-tight">
@@ -146,7 +146,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-paper text-ink">
       <TopBar />
-      <main className="mx-auto max-w-6xl px-6 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
           <SetupPanel
             form={form}

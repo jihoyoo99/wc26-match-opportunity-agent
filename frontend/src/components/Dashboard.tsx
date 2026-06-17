@@ -2,7 +2,7 @@
 // error with a retry, an empty state that explains the default behaviour, or
 // the ranked list of opportunity cards.
 
-import { CircleAlert, RotateCw, SearchX } from "lucide-react";
+import { CircleAlert, Loader2, RotateCw, SearchX } from "lucide-react";
 
 import type { Opportunity } from "../lib/types";
 import OpportunityCard from "./OpportunityCard";
@@ -56,7 +56,7 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
       <button
         type="button"
         onClick={onRetry}
-        className="mx-auto mt-4 inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[13px] text-ink transition-colors hover:bg-paper"
+        className="mx-auto mt-4 inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-[13px] text-ink transition-colors hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch-500/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
       >
         <RotateCw className="h-3.5 w-3.5" aria-hidden />
         Try again
@@ -67,9 +67,13 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 export default function Dashboard({ opportunities, loading, error, onRetry }: DashboardProps) {
   const count = opportunities?.length ?? 0;
+  // First load shows skeletons; a re-rank keeps the current cards (dimmed) so
+  // the list doesn't flash back to empty between runs.
+  const firstLoad = loading && opportunities === null;
+  const reRanking = loading && opportunities !== null;
 
   return (
-    <section>
+    <section aria-busy={loading}>
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl tracking-tight">Today's opportunities</h1>
@@ -77,14 +81,20 @@ export default function Dashboard({ opportunities, loading, error, onRetry }: Da
             Ranked for your teams · prices are estimates — verify on FIFA
           </p>
         </div>
-        {!loading && !error && count > 0 && (
-          <span className="shrink-0 text-[13px] text-ink-mute">{count} ranked</span>
+        {reRanking ? (
+          <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] text-ink-mute">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            Re-ranking…
+          </span>
+        ) : (
+          !error &&
+          count > 0 && <span className="shrink-0 text-[13px] text-ink-mute">{count} ranked</span>
         )}
       </div>
 
       {error ? (
         <ErrorState message={error} onRetry={onRetry} />
-      ) : loading ? (
+      ) : firstLoad ? (
         <div className="space-y-4">
           <CardSkeleton />
           <CardSkeleton />
@@ -93,9 +103,11 @@ export default function Dashboard({ opportunities, loading, error, onRetry }: Da
       ) : opportunities && opportunities.length === 0 ? (
         <EmptyState />
       ) : opportunities ? (
-        <div className="space-y-4">
-          {opportunities.map((o) => (
-            <OpportunityCard key={o.slot_id} o={o} />
+        <div
+          className={`space-y-4 transition-opacity duration-200 ${reRanking ? "opacity-50" : "opacity-100"}`}
+        >
+          {opportunities.map((o, i) => (
+            <OpportunityCard key={o.slot_id} o={o} index={i} />
           ))}
         </div>
       ) : null}

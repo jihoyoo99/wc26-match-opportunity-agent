@@ -10,9 +10,17 @@ import { formatDate, formatMoneyRange, formatPlace } from "../lib/format";
 function ScoreRing({ score }: { score: number }) {
   const r = 18;
   const circumference = 2 * Math.PI * r;
+  const rounded = Math.round(score);
   const fraction = Math.max(0, Math.min(100, score)) / 100;
   return (
-    <svg width="46" height="46" viewBox="0 0 46 46" className="shrink-0" aria-hidden>
+    <svg
+      width="46"
+      height="46"
+      viewBox="0 0 46 46"
+      className="shrink-0"
+      role="img"
+      aria-label={`Score ${rounded} of 100`}
+    >
       <circle cx="23" cy="23" r={r} fill="none" stroke="var(--color-line)" strokeWidth="4" />
       <circle
         cx="23"
@@ -34,13 +42,13 @@ function ScoreRing({ score }: { score: number }) {
         fill="var(--color-ink)"
         className="tabular"
       >
-        {Math.round(score)}
+        {rounded}
       </text>
     </svg>
   );
 }
 
-export default function OpportunityCard({ o }: { o: Opportunity }) {
+export default function OpportunityCard({ o, index = 0 }: { o: Opportunity; index?: number }) {
   const isConfirmed = o.probability >= 0.999;
   const pct = Math.round(o.probability * 100);
   const place = formatPlace(o.venue, o.location);
@@ -53,7 +61,10 @@ export default function OpportunityCard({ o }: { o: Opportunity }) {
     : `${o.projected_team ?? "Your team"} likely to fill this slot`;
 
   return (
-    <article className="rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-line-strong">
+    <article
+      className="animate-rise rounded-2xl border border-line bg-surface p-5 transition-colors hover:border-line-strong"
+      style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <span className="inline-flex rounded-md border border-pitch-100 bg-pitch-50 px-2.5 py-0.5 text-[12px] text-pitch-700">
@@ -122,7 +133,7 @@ export default function OpportunityCard({ o }: { o: Opportunity }) {
         href={o.link}
         target="_blank"
         rel="noreferrer"
-        className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-pitch-700 transition-colors hover:text-pitch-800"
+        className="mt-3 inline-flex items-center gap-1.5 rounded text-[13px] text-pitch-700 transition-colors hover:text-pitch-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch-500/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
       >
         Verify on FIFA
         <ExternalLink className="h-3.5 w-3.5" aria-hidden />

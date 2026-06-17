@@ -44,6 +44,28 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* A gentle rise-in for cards as they appear / re-rank. Honour reduced motion. */
+@keyframes wc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: wc-rise 0.28s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: none;
+  }
+}
+
 ::selection {
   background: var(--color-pitch-100);
   color: var(--color-pitch-800);

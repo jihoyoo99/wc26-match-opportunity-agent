@@ -33,6 +33,10 @@ const fieldClass =
 
 const labelClass = "mb-1.5 block text-[13px] font-medium text-ink";
 
+const focusRing =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pitch-500/40 " +
+  "focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
+
 function weightLabel(weight: number): string {
   if (weight <= 0.34) return "Prioritising value";
   if (weight >= 0.66) return "Prioritising matchups";
@@ -117,7 +121,7 @@ export default function SetupPanel({
                       <button
                         type="button"
                         aria-label={`Remove ${team}`}
-                        className="text-pitch-600 hover:text-pitch-800"
+                        className={`rounded text-pitch-600 hover:text-pitch-800 ${focusRing}`}
                         onClick={() => removeTeam(team)}
                       >
                         <X className="h-3.5 w-3.5" />
@@ -143,7 +147,7 @@ export default function SetupPanel({
                   type="button"
                   aria-label="Add team"
                   onClick={addTeam}
-                  className="flex shrink-0 items-center justify-center rounded-lg border border-line px-3 text-ink-soft hover:bg-paper"
+                  className={`flex shrink-0 items-center justify-center rounded-lg border border-line px-3 text-ink-soft hover:bg-paper ${focusRing}`}
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -218,7 +222,7 @@ export default function SetupPanel({
                 type="button"
                 onClick={onPreview}
                 disabled={previewing}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-pitch-700 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pitch-800 disabled:opacity-60"
+                className={`flex w-full items-center justify-center gap-2 rounded-lg bg-pitch-700 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pitch-800 disabled:opacity-60 ${focusRing}`}
               >
                 {previewing ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -231,7 +235,7 @@ export default function SetupPanel({
                 type="button"
                 onClick={onSave}
                 disabled={saving}
-                className="flex w-full items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm text-ink transition-colors hover:bg-paper disabled:opacity-60"
+                className={`flex w-full items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm text-ink transition-colors hover:bg-paper disabled:opacity-60 ${focusRing}`}
               >
                 {saving ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
