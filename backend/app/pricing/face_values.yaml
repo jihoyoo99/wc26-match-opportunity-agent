@@ -1,0 +1,57 @@
+# FIFA World Cup 2026 face-value reference anchors.
+#
+# Approximate, sourced ballpark figures in USD face value, BEFORE FIFA's ~15%
+# checkout fee, structured by stage and category (Cat 1-4). FIFA uses
+# demand-based dynamic pricing, so these are REFERENCE ANCHORS, not exact
+# prices — actual prices move with demand and over time.
+#
+# TODO: update with official published figures as they are confirmed.
+#
+# "group" = non-host group-stage match. "group_marquee" = host-nation or
+# top-tier group match, which carry much higher face values (e.g. the USA's
+# group opener ran roughly $560-2,735); selected automatically when a group
+# match involves a host or a top-tier team.
+
+currency: USD
+
+stages:
+  group:
+    cat1: 500
+    cat2: 320
+    cat3: 180
+    cat4: 90
+  group_marquee:
+    cat1: 2000
+    cat2: 1300
+    cat3: 800
+    cat4: 560
+  round_of_32:
+    cat1: 700
+    cat2: 480
+    cat3: 280
+    cat4: 140
+  round_of_16:
+    cat1: 900
+    cat2: 620
+    cat3: 400
+    cat4: 200
+  quarterfinal:
+    cat1: 1650
+    cat2: 1100
+    cat3: 650
+    cat4: 350
+  semifinal:
+    cat1: 3000
+    cat2: 1900
+    cat3: 950
+    cat4: 550
+  third_place:
+    cat1: 1000
+    cat2: 700
+    cat3: 400
+    cat4: 220
+  final:
+    cat1: 7000
+    cat2: 5500
+    cat3: 3800
+    cat4: 2200

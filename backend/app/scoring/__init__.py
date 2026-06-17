@@ -10,6 +10,7 @@ from app.scoring.scorer import (
     matchup_appeal_for,
     score,
     stage_weight_for,
+    team_strength,
 )
 
 __all__ = [
@@ -17,4 +18,5 @@ __all__ = [
     "matchup_appeal_for",
     "score",
     "stage_weight_for",
+    "team_strength",
 ]

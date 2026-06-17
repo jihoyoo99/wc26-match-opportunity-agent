@@ -30,13 +30,14 @@ def _clamp(value: float, low: float = 0.0, high: float = 1.0) -> float:
     return max(low, min(high, value))
 
 
-def _strength(team: str | None) -> float:
+def team_strength(team: str | None) -> float:
+    """0..1 draw/strength of a single nation; unknown teams get the midpoint."""
     return _NATION_STRENGTH.get(team or "", _DEFAULT_STRENGTH)
 
 
 def matchup_appeal_for(home: str | None, away: str | None) -> float:
     """0..1 appeal of a pairing, the average draw of the two teams."""
-    return (_strength(home) + _strength(away)) / 2.0
+    return (team_strength(home) + team_strength(away)) / 2.0
 
 
 def stage_weight_for(round_name: str) -> float:
