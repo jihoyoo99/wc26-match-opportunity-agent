@@ -1,0 +1,105 @@
+{
+  "name": "World Cup 2026 (sample fixture)",
+  "rounds": [
+    {
+      "name": "Matchday 1",
+      "matches": [
+        {
+          "num": 1,
+          "date": "2026-06-11",
+          "group": "Group A",
+          "team1": "Mexico",
+          "team2": "Brazil",
+          "city": "Mexico City",
+          "stadium": "Estadio Azteca",
+          "country": "Mexico",
+          "score": { "ft": [1, 2] }
+        },
+        {
+          "num": 2,
+          "date": "2026-06-11",
+          "group": "Group A",
+          "team1": "Croatia",
+          "team2": "Cameroon",
+          "score": { "ft": [3, 0] }
+        },
+        {
+          "num": 7,
+          "date": "2026-06-12",
+          "group": "Group B",
+          "team1": "Argentina",
+          "team2": "Morocco",
+          "city": "East Rutherford",
+          "stadium": "MetLife Stadium",
+          "country": "USA",
+          "score": { "ft": [2, 0] }
+        },
+        {
+          "num": 8,
+          "date": "2026-06-12",
+          "group": "Group B",
+          "team1": "France",
+          "team2": "Japan",
+          "score": { "ft": [1, 1] }
+        }
+      ]
+    },
+    {
+      "name": "Matchday 2",
+      "matches": [
+        {
+          "num": 3,
+          "date": "2026-06-15",
+          "group": "Group A",
+          "team1": "Brazil",
+          "team2": "Croatia",
+          "city": "Guadalajara",
+          "stadium": "Estadio Akron",
+          "country": "Mexico",
+          "score": { "ft": [2, 2] }
+        },
+        {
+          "num": 4,
+          "date": "2026-06-15",
+          "group": "Group A",
+          "team1": "Cameroon",
+          "team2": "Mexico",
+          "score": { "ft": [0, 0] }
+        }
+      ]
+    },
+    {
+      "name": "Matchday 3",
+      "matches": [
+        {
+          "num": 5,
+          "date": "2026-06-19",
+          "group": "Group A",
+          "team1": "Brazil",
+          "team2": "Cameroon"
+        },
+        {
+          "num": 6,
+          "date": "2026-06-19",
+          "group": "Group A",
+          "team1": "Croatia",
+          "team2": "Mexico"
+        }
+      ]
+    },
+    {
+      "name": "Round of 16",
+      "matches": [
+        {
+          "num": 73,
+          "date": "2026-06-28",
+          "team1": "Winner Group A",
+          "team2": "Runner-up Group B",
+          "city": "Los Angeles",
+          "stadium": "SoFi Stadium",
+          "country": "USA"
+        }
+      ]
+    }
+  ]
+}

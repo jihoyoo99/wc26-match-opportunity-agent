@@ -1,0 +1,159 @@
+"""Ingest openfootball-shaped World Cup data and normalize it.
+
+openfootball ``worldcup.json`` lists rounds of matches with results, but not a
+standings table — so we compute each group's table from the completed match
+scores here (plain Python arithmetic; no LLM). Missing venue data degrades to
+``None`` rather than failing.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from datetime import date
+from pathlib import Path
+
+import httpx
+
+from app.models import Group, Match, Standing, TournamentData, Venue
+
+# Best-guess live source; confirm the exact path against live data at the
+# live-fetch step. Tests and development run off the bundled fixture instead.
+OPENFOOTBALL_2026_URL = (
+    "https://raw.githubusercontent.com/openfootball/worldcup.json/master/2026/worldcup.json"
+)
+
+Score = tuple[int, int]
+
+
+def _extract_score(raw_match: dict) -> Score | None:
+    """Return (home, away) goals if the match has a final score, else None."""
+    score = raw_match.get("score")
+    if isinstance(score, dict):
+        ft = score.get("ft")
+        if isinstance(ft, (list, tuple)) and len(ft) == 2 and all(isinstance(x, int) for x in ft):
+            return (ft[0], ft[1])
+    s1, s2 = raw_match.get("score1"), raw_match.get("score2")
+    if isinstance(s1, int) and isinstance(s2, int):
+        return (s1, s2)
+    return None
+
+
+def _parse_venue(raw_match: dict) -> Venue | None:
+    stadium = raw_match.get("stadium")
+    city = raw_match.get("city")
+    country = raw_match.get("country")
+    if not (stadium or city or country):
+        return None
+    return Venue(name=stadium or "", city=city or "", country=country or "")
+
+
+def _parse_date(raw_match: dict) -> date | None:
+    raw_date = raw_match.get("date")
+    if not raw_date:
+        return None
+    try:
+        return date.fromisoformat(raw_date)
+    except (ValueError, TypeError):
+        return None
+
+
+def _parse_match(raw_match: dict, round_name: str) -> Match | None:
+    num = raw_match.get("num")
+    if num is None:
+        return None  # can't form a stable slot id without a match number
+    return Match(
+        match_number=int(num),
+        round=round_name,
+        group=raw_match.get("group"),
+        date=_parse_date(raw_match),
+        venue=_parse_venue(raw_match),
+        home_team=raw_match.get("team1"),
+        away_team=raw_match.get("team2"),
+    )
+
+
+def _standings_for(teams: set[str], results: list[tuple[str, str, Score]]) -> list[Standing]:
+    table = {team: Standing(team=team) for team in teams}
+    for home, away, (hs, as_) in results:
+        h, a = table[home], table[away]
+        h.played += 1
+        a.played += 1
+        h.goals_for += hs
+        h.goals_against += as_
+        a.goals_for += as_
+        a.goals_against += hs
+        if hs > as_:
+            h.won += 1
+            a.lost += 1
+            h.points += 3
+        elif hs < as_:
+            a.won += 1
+            h.lost += 1
+            a.points += 3
+        else:
+            h.drawn += 1
+            a.drawn += 1
+            h.points += 1
+            a.points += 1
+    # FIFA group ordering (simplified): points, then goal difference, then
+    # goals scored, then team name for a stable, deterministic result.
+    return sorted(
+        table.values(),
+        key=lambda s: (-s.points, -s.goal_difference, -s.goals_for, s.team),
+    )
+
+
+def normalize(raw: dict) -> TournamentData:
+    """Turn an openfootball-shaped dict into matches + standings tables."""
+    matches: list[Match] = []
+    group_teams: dict[str, set[str]] = defaultdict(set)
+    group_results: dict[str, list[tuple[str, str, Score]]] = defaultdict(list)
+
+    for rnd in raw.get("rounds", []):
+        round_name = rnd.get("name", "")
+        for raw_match in rnd.get("matches", []):
+            match = _parse_match(raw_match, round_name)
+            if match is None:
+                continue
+            matches.append(match)
+
+            group = match.group
+            if not group:
+                continue
+            if match.home_team:
+                group_teams[group].add(match.home_team)
+            if match.away_team:
+                group_teams[group].add(match.away_team)
+            score = _extract_score(raw_match)
+            if score is not None and match.home_team and match.away_team:
+                group_results[group].append((match.home_team, match.away_team, score))
+
+    groups = [
+        Group(name=group, standings=_standings_for(group_teams[group], group_results[group]))
+        for group in sorted(group_teams)
+    ]
+    return TournamentData(matches=matches, groups=groups)
+
+
+def load_fixture(path: str | Path) -> TournamentData:
+    """Load and normalize a recorded openfootball-shaped JSON file."""
+    with open(path, encoding="utf-8") as f:
+        return normalize(json.load(f))
+
+
+def fetch_live(
+    url: str = OPENFOOTBALL_2026_URL,
+    *,
+    client: httpx.Client | None = None,
+) -> TournamentData:
+    """Fetch and normalize live data over HTTP. Not exercised by the test suite."""
+    owns_client = client is None
+    client = client or httpx.Client(timeout=30.0)
+    try:
+        response = client.get(url)
+        response.raise_for_status()
+        return normalize(response.json())
+    finally:
+        if owns_client:
+            client.close()

@@ -38,6 +38,7 @@ class Venue(BaseModel):
 class Match(BaseModel):
     match_number: int
     round: str
+    group: str | None = None  # e.g. "Group A"; None for knockout matches
     date: datetime.date | None = None
     venue: Venue | None = None
     home_team: str | None = None
@@ -88,3 +89,13 @@ class Opportunity(BaseModel):
 class Snapshot(BaseModel):
     run_at: datetime.datetime
     opportunities: list[Opportunity] = Field(default_factory=list)
+
+
+# --- Ingestion output -------------------------------------------------------
+
+
+class TournamentData(BaseModel):
+    """Normalized result of ingesting a data source: the schedule + tables."""
+
+    matches: list[Match] = Field(default_factory=list)
+    groups: list[Group] = Field(default_factory=list)
