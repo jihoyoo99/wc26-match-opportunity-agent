@@ -102,6 +102,18 @@ def test_opportunity_carries_price_and_reason(tournament):
     assert [t.team for t in opp.teams] == ["Brazil"]
 
 
+def test_projected_slot_labeled_by_slot_not_teams(tournament):
+    opps = {o.slot_id: o for o in _run(tournament, teams=["Brazil"])}
+    # Confirmed group match keeps "TeamA vs TeamB".
+    assert opps["M5"].match_label == "Brazil vs Cameroon"
+    assert opps["M5"].location == ""  # no venue for M5 in the fixture
+    # Projected knockout slot: labeled by round + venue, not by (uncertain) teams.
+    ko = opps["M73"]
+    assert ko.match_label == "Round of 16 - Los Angeles"
+    assert ko.location == "Los Angeles, USA"
+    assert any(t.team == "Brazil" for t in ko.teams)  # candidates still in body
+
+
 def test_shared_match_is_one_card_listing_both_teams(tournament):
     all_opps = _run(tournament, teams=["Brazil", "Cameroon"])
     # The unplayed group match Brazil vs Cameroon (M5) is a single card.

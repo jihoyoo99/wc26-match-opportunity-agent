@@ -13,6 +13,7 @@ def _opp():
         venue="SoFi Stadium",
         city="Los Angeles",
         country="USA",
+        location="Los Angeles, USA",
         projected_team="Brazil",
         probability=0.42,
         teams=[OpportunityTeam(team="Brazil", probability=0.42)],
@@ -33,6 +34,7 @@ def test_render_lists_item_and_caveat():
     assert "1 ticket opportunity" in d.subject
     for blob in (d.text, d.html):
         assert "Brazil vs Argentina" in blob
+        assert "Los Angeles, USA" in blob
         assert "fifa.example/verify" in blob
         assert "estimate" in blob.lower()
         assert "verify the real price on fifa" in blob.lower()  # the caveat
@@ -43,6 +45,20 @@ def test_render_empty_is_graceful():
     assert "0 ticket opportunities" in d.subject
     assert "No opportunities" in d.text
     assert "face value" in d.text.lower()  # caveat still present
+
+
+def test_render_suppresses_missing_venue_and_date():
+    o = Opportunity(
+        slot_id="M9", match_label="Brazil vs Croatia", round="Matchday 2",
+        venue="", city="", country="", location="", date=None,
+        teams=[OpportunityTeam(team="Brazil", probability=1.0)],
+        face_value=2000.0, estimated_price=5167.0, is_estimate=True,
+        score=35.0, reason="r", link="https://x",
+    )
+    d = render_digest([o])
+    assert " -  - " not in d.text  # no dangling text separators
+    assert "&middot; &middot;" not in d.html  # no dangling html separators
+    assert "Matchday 2" in d.text  # round still shown (not already in the label)
 
 
 # --- EmailNotifier (fake SMTP) ----------------------------------------------

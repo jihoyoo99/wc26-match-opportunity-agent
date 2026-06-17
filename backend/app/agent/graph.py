@@ -235,6 +235,16 @@ def _venue_city(match: Match) -> str:
     return match.venue.city if match.venue and match.venue.city else ""
 
 
+def _location(match: Match) -> str:
+    """Clean display location: 'City, Country' / city / venue name / ''."""
+    v = match.venue
+    if v is None:
+        return ""
+    if v.city and v.country:
+        return f"{v.city}, {v.country}"
+    return v.city or v.name or v.country or ""
+
+
 def _join(names: list[str]) -> str:
     if len(names) == 1:
         return names[0]
@@ -290,9 +300,14 @@ def _build_card(items: list[tuple[_Candidate, float]]) -> Opportunity:
     match = headline.match
     venue = match.venue
     if headline.position is None:
+        # Confirmed match — both teams are known.
         label = f"{match.home_team} vs {match.away_team}"
     else:
-        label = f"{headline.my_team} vs {headline.opponent or 'TBD'}"
+        # Projected slot — which teams land here is uncertain, so label by the
+        # slot (round + venue), not by teams. The candidate teams and their odds
+        # are carried in `teams` and the reason line.
+        spot = _venue_city(match) or (venue.name if venue else "")
+        label = f"{match.round} - {spot}" if spot else match.round
 
     return Opportunity(
         slot_id=f"M{match.match_number}",
@@ -301,6 +316,7 @@ def _build_card(items: list[tuple[_Candidate, float]]) -> Opportunity:
         venue=venue.name if venue else "",
         city=venue.city if venue else "",
         country=venue.country if venue else "",
+        location=_location(match),
         date=match.date,
         projected_team=headline.my_team,
         probability=headline.probability,

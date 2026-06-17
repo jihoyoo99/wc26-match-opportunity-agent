@@ -46,24 +46,33 @@ def render_digest(opportunities: list[Opportunity]) -> RenderedDigest:
     text_lines = ["Your ranked World Cup 2026 ticket opportunities:\n"]
     html_items = []
     for i, o in enumerate(opportunities, 1):
-        teams = _teams_str(o)
-        loc = o.city + (f", {o.country}" if o.country else "")
-        when = o.date.isoformat() if o.date else "TBD"
         est_label = " (estimate)" if o.is_estimate else ""
+        price = f"est. ${o.estimated_price:,.0f} vs ${o.face_value:,.0f} face{est_label}"
+        when = o.date.isoformat() if o.date else ""
+        # Join only non-empty fields so a missing venue or date leaves no
+        # dangling separator. Skip the round if the label already states it.
+        meta = [
+            part
+            for part in (
+                o.round if o.round not in o.match_label else "",
+                price,
+                o.location,
+                when,
+            )
+            if part
+        ]
         text_lines.append(
-            f"{i}. [{o.score:.0f}] {o.match_label} - {o.round}\n"
-            f"   Teams: {teams}\n"
-            f"   Est. ${o.estimated_price:,.0f} vs ${o.face_value:,.0f} face{est_label}"
-            f" - {loc} - {when}\n"
+            f"{i}. [{o.score:.0f}] {o.match_label}\n"
+            f"   Teams: {_teams_str(o)}\n"
+            f"   {' - '.join(meta)}\n"
             f"   {o.reason}\n"
             f"   Verify on FIFA: {o.link}\n"
         )
         html_items.append(
             f"<li style='margin-bottom:14px'>"
-            f"<strong>{o.match_label}</strong> &mdash; {o.round} (score {o.score:.0f})<br>"
-            f"Teams: {teams}<br>"
-            f"Est. <strong>${o.estimated_price:,.0f}</strong> vs ${o.face_value:,.0f} "
-            f"face{est_label} &middot; {loc} &middot; {when}<br>"
+            f"<strong>{o.match_label}</strong> (score {o.score:.0f})<br>"
+            f"Teams: {_teams_str(o)}<br>"
+            f"{' &middot; '.join(meta)}<br>"
             f"<em>{o.reason}</em><br>"
             f"<a href='{o.link}'>Verify on FIFA</a></li>"
         )

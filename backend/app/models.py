@@ -83,6 +83,7 @@ class Opportunity(BaseModel):
     venue: str
     city: str
     country: str
+    location: str = ""  # pre-joined "City, Country" (or venue); "" if unknown
     date: datetime.date | None = None
     # Headline = the highest-probability team; `teams` lists everyone involved.
     projected_team: str | None = None
