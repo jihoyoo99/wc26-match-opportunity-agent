@@ -11,6 +11,7 @@ import { Bell } from "lucide-react";
 import { ApiError, getPreferences, postPreview, putPreferences } from "./lib/api";
 import type { Opportunity, Preferences, PreferencesInput } from "./lib/types";
 import SetupPanel, { type FormState } from "./components/SetupPanel";
+import Dashboard from "./components/Dashboard";
 
 const EMPTY_FORM: FormState = {
   raw_text: "",
@@ -73,70 +74,14 @@ function TopBar() {
   );
 }
 
-// --- Interim dashboard (replaced by the real cards in 7d) -------------------
-
-function InterimDashboard({
-  opportunities,
-  previewing,
-  error,
-}: {
-  opportunities: Opportunity[] | null;
-  previewing: boolean;
-  error: string | null;
-}) {
-  return (
-    <section>
-      <div className="mb-5">
-        <h1 className="font-display text-2xl tracking-tight">Today's opportunities</h1>
-        <p className="mt-1 text-[13px] text-ink-mute">
-          Ranked for your teams · prices are estimates — verify on FIFA
-        </p>
-      </div>
-
-      {error && (
-        <div className="rounded-xl border border-line bg-surface p-5 text-sm text-ink-soft">
-          {error}
-        </div>
-      )}
-
-      {!error && previewing && (
-        <p className="text-sm text-ink-mute">Re-ranking…</p>
-      )}
-
-      {!error && !previewing && opportunities === null && (
-        <p className="text-sm text-ink-mute">Hit Preview to see opportunities.</p>
-      )}
-
-      {!error && !previewing && opportunities !== null && (
-        <ol className="space-y-2">
-          {opportunities.map((o, i) => (
-            <li
-              key={o.slot_id}
-              className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm"
-            >
-              <span className="tabular w-6 text-ink-mute">{i + 1}</span>
-              <span className="flex-1">{o.match_label}</span>
-              <span className="text-ink-mute">{o.round}</span>
-              <span className="tabular font-medium text-pitch-700">{Math.round(o.score)}</span>
-            </li>
-          ))}
-          {opportunities.length === 0 && (
-            <li className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-mute">
-              No opportunities matched these preferences.
-            </li>
-          )}
-        </ol>
-      )}
-    </section>
-  );
-}
-
 // --- App --------------------------------------------------------------------
 
 export default function App() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [loadingPrefs, setLoadingPrefs] = useState(true);
-  const [previewing, setPreviewing] = useState(false);
+  // Starts true: the dashboard auto-runs a Preview on first load, so it shows
+  // skeletons immediately rather than an empty flash.
+  const [previewing, setPreviewing] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [opportunities, setOpportunities] = useState<Opportunity[] | null>(null);
@@ -147,26 +92,42 @@ export default function App() {
     setSaved(false);
   }, []);
 
-  useEffect(() => {
-    getPreferences()
-      .then((p) => setForm(formFromPrefs(p)))
-      .catch(() => {
-        /* No saved prefs / server down: keep the empty defaults. */
-      })
-      .finally(() => setLoadingPrefs(false));
-  }, []);
-
-  const runPreview = useCallback(async () => {
+  // Run Preview for an explicit form (not via state) so callers — including the
+  // first-load effect — never race a pending setForm.
+  const runPreviewFor = useCallback(async (f: FormState) => {
     setPreviewing(true);
     setError(null);
     try {
-      setOpportunities(await postPreview(toInput(form)));
+      setOpportunities(await postPreview(toInput(f)));
     } catch (e) {
       setError(describeError(e));
     } finally {
       setPreviewing(false);
     }
-  }, [form]);
+  }, []);
+
+  const runPreview = useCallback(() => runPreviewFor(form), [form, runPreviewFor]);
+
+  // On first load: pull saved prefs, fill the form, then auto-Preview so the
+  // dashboard is populated without the user lifting a finger.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      let initial = EMPTY_FORM;
+      try {
+        initial = formFromPrefs(await getPreferences());
+      } catch {
+        /* No saved prefs / server down: fall through with empty defaults. */
+      }
+      if (cancelled) return;
+      setForm(initial);
+      setLoadingPrefs(false);
+      await runPreviewFor(initial);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [runPreviewFor]);
 
   const save = useCallback(async () => {
     setSaving(true);
@@ -197,10 +158,11 @@ export default function App() {
             saved={saved}
             loadingPrefs={loadingPrefs}
           />
-          <InterimDashboard
+          <Dashboard
             opportunities={opportunities}
-            previewing={previewing}
+            loading={previewing}
             error={error}
+            onRetry={runPreview}
           />
         </div>
       </main>
