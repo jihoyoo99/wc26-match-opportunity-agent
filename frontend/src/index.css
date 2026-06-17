@@ -1,1 +1,50 @@
 @import "tailwindcss";
+
+/* Design tokens. Tailwind v4 reads these from @theme and generates matching
+   utilities, e.g. --color-paper -> bg-paper/text-paper, --font-display ->
+   font-display. The palette is the approved one: warm off-white "paper", a
+   near-black warm "ink" for text, and a single "pitch" (football-green)
+   accent used for actions, scores, and confidence. */
+@theme {
+  --color-paper: #f7f6f1;
+  --color-surface: #ffffff;
+  --color-ink: #1a1a17;
+  --color-ink-soft: #56544d;
+  --color-ink-mute: #8c8a80;
+  --color-line: #e7e4db;
+  --color-line-strong: #d8d4c8;
+
+  --color-pitch-50: #e7f2ec;
+  --color-pitch-100: #c9e6d8;
+  --color-pitch-400: #2bb083;
+  --color-pitch-500: #1d9e75;
+  --color-pitch-600: #128367;
+  --color-pitch-700: #0f6e56;
+  --color-pitch-800: #0a5743;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, "Times New Roman", serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Line up digits in prices, scores, and percentages so they don't jitter. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--color-pitch-100);
+  color: var(--color-pitch-800);
+}
