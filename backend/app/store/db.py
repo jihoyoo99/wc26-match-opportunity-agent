@@ -10,8 +10,11 @@ from __future__ import annotations
 import sqlite3
 
 # Schema for the tables the app uses. ``IF NOT EXISTS`` makes ``init_db`` safe
-# to call on every startup. Only ``preferences`` exists so far; the snapshot,
-# digest, and alert tables arrive with the chunks that need them.
+# to call on every startup, and adding a new table here never disturbs existing
+# data. ``snapshots`` records the full ranked list of every run (the dashboard
+# reads the latest); ``digests`` logs what was actually emailed; ``alerts_sent``
+# is the dedupe ledger, keyed per (slot_id, team) so a new team of interest
+# entering a slot's candidate set re-alerts while an unchanged slot stays quiet.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS preferences (
     id                       INTEGER PRIMARY KEY CHECK (id = 1),
@@ -21,6 +24,28 @@ CREATE TABLE IF NOT EXISTS preferences (
     email                    TEXT,
     raw_text                 TEXT,
     updated_at               TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS snapshots (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_at         TEXT    NOT NULL,
+    opportunities  TEXT    NOT NULL DEFAULT '[]'
+);
+
+CREATE TABLE IF NOT EXISTS digests (
+    id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_at             TEXT    NOT NULL,
+    subject            TEXT    NOT NULL,
+    text               TEXT    NOT NULL,
+    html               TEXT    NOT NULL,
+    opportunity_count  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS alerts_sent (
+    slot_id        TEXT NOT NULL,
+    team           TEXT NOT NULL,
+    first_sent_at  TEXT NOT NULL,
+    PRIMARY KEY (slot_id, team)
 );
 """
 
