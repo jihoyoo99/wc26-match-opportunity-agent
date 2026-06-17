@@ -15,6 +15,9 @@ frontend/dist/
 .env
 *.db
 
+# --- Claude Code personal settings (machine-specific; never commit) ---
+.claude/settings.local.json
+
 # --- OS / editor ---
 .DS_Store
 Thumbs.db
