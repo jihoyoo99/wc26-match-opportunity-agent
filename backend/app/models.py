@@ -89,8 +89,11 @@ class Opportunity(BaseModel):
     projected_team: str | None = None
     probability: float = 0.0
     teams: list[OpportunityTeam] = Field(default_factory=list)
-    face_value: float = 0.0
-    estimated_price: float = 0.0
+    # Face value and estimate span the seat categories (Cat 4 -> Cat 1).
+    face_value_low: float = 0.0
+    face_value_high: float = 0.0
+    estimated_price_low: float = 0.0
+    estimated_price_high: float = 0.0
     is_estimate: bool = True
     score: float = 0.0
     reason: str = ""

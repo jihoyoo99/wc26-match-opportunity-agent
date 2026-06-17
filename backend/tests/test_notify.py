@@ -17,8 +17,10 @@ def _opp():
         projected_team="Brazil",
         probability=0.42,
         teams=[OpportunityTeam(team="Brazil", probability=0.42)],
-        face_value=900.0,
-        estimated_price=2300.0,
+        face_value_low=200.0,
+        face_value_high=900.0,
+        estimated_price_low=516.0,
+        estimated_price_high=2322.0,
         is_estimate=True,
         score=22.0,
         reason="Brazil have a 42% shot at this Round of 16 slot.",
@@ -52,7 +54,8 @@ def test_render_suppresses_missing_venue_and_date():
         slot_id="M9", match_label="Brazil vs Croatia", round="Matchday 2",
         venue="", city="", country="", location="", date=None,
         teams=[OpportunityTeam(team="Brazil", probability=1.0)],
-        face_value=2000.0, estimated_price=5167.0, is_estimate=True,
+        face_value_low=560.0, face_value_high=2000.0,
+        estimated_price_low=1447.0, estimated_price_high=5167.0, is_estimate=True,
         score=35.0, reason="r", link="https://x",
     )
     d = render_digest([o])

@@ -92,8 +92,9 @@ def test_default_teams_picks_the_strongest_present():
 
 def test_opportunity_carries_price_and_reason(tournament):
     opp = next(o for o in _run(tournament, teams=["Brazil"]) if o.slot_id == "M73")
-    assert opp.face_value > 0
-    assert opp.estimated_price > 0
+    assert opp.face_value_low > 0
+    assert opp.face_value_high >= opp.face_value_low
+    assert opp.estimated_price_high > 0
     assert opp.is_estimate is True
     assert opp.reason
     assert opp.link.startswith("https://")

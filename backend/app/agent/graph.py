@@ -192,7 +192,6 @@ def price(state: AgentState) -> dict:
                 matchup_appeal=matchup_appeal_for(c.my_team, c.opponent),
                 slot_probability=c.probability,
                 days_to_match=days,
-                category="cat1",
             ),
         )
     return {"candidates": candidates}
@@ -206,7 +205,8 @@ def score(state: AgentState) -> dict:
     for c in state.get("candidates", []):
         if c.price is None:
             continue
-        if prefs.max_price is not None and c.price.estimated_price > prefs.max_price:
+        # Filter on the cheapest category: keep it if any seat is within budget.
+        if prefs.max_price is not None and c.price.estimated_price_low > prefs.max_price:
             continue
         breakdown = score_fn(
             matchup_appeal=matchup_appeal_for(c.my_team, c.opponent),
@@ -255,9 +255,10 @@ def _join(names: list[str]) -> str:
 
 def _reason(headline: _Candidate, teams: list[OpportunityTeam]) -> str:
     where = f" at {_venue_city(headline.match)}" if _venue_city(headline.match) else ""
+    p = headline.price
     money = (
-        f"est. ${headline.price.estimated_price:,.0f} vs "
-        f"${headline.price.face_value:,.0f} face (estimate)"
+        f"est. ${p.estimated_price_low:,.0f}-${p.estimated_price_high:,.0f} vs "
+        f"${p.face_value_low:,.0f}-${p.face_value_high:,.0f} face (estimate)"
     )
     multi = len(teams) > 1
 
@@ -321,8 +322,10 @@ def _build_card(items: list[tuple[_Candidate, float]]) -> Opportunity:
         projected_team=headline.my_team,
         probability=headline.probability,
         teams=teams,
-        face_value=headline.price.face_value,
-        estimated_price=headline.price.estimated_price,
+        face_value_low=headline.price.face_value_low,
+        face_value_high=headline.price.face_value_high,
+        estimated_price_low=headline.price.estimated_price_low,
+        estimated_price_high=headline.price.estimated_price_high,
         is_estimate=headline.price.is_estimate,
         score=headline_score,
         reason=_reason(headline, teams),

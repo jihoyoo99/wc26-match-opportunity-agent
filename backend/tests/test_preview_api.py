@@ -12,7 +12,9 @@ def test_preview_returns_opportunities(client):
     assert first["projected_team"] == "Brazil"
     for key in (
         "slot_id", "match_label", "round", "score",
-        "face_value", "estimated_price", "is_estimate", "reason", "link",
+        "face_value_low", "face_value_high",
+        "estimated_price_low", "estimated_price_high",
+        "is_estimate", "reason", "link",
     ):
         assert key in first
     assert first["is_estimate"] is True

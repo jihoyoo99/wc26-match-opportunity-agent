@@ -47,7 +47,10 @@ def render_digest(opportunities: list[Opportunity]) -> RenderedDigest:
     html_items = []
     for i, o in enumerate(opportunities, 1):
         est_label = " (estimate)" if o.is_estimate else ""
-        price = f"est. ${o.estimated_price:,.0f} vs ${o.face_value:,.0f} face{est_label}"
+        price = (
+            f"est. ${o.estimated_price_low:,.0f}-${o.estimated_price_high:,.0f} vs "
+            f"${o.face_value_low:,.0f}-${o.face_value_high:,.0f} face{est_label}"
+        )
         when = o.date.isoformat() if o.date else ""
         # Join only non-empty fields so a missing venue or date leaves no
         # dangling separator. Skip the round if the label already states it.

@@ -59,25 +59,29 @@ def test_missing_category_falls_back_to_cat1(provider):
 def test_known_inputs_give_known_estimate(provider):
     est = provider.get_estimated_price(
         _knockout("Round of 16"),
-        PriceContext(matchup_appeal=1.0, slot_probability=1.0, days_to_match=0, category="cat1"),
+        PriceContext(matchup_appeal=1.0, slot_probability=1.0, days_to_match=0),
     )
     # stage_weight(R16)=0.65; scarcity(0 days)=1.0
     # premium = 1 + 0.8*0.65 + 0.7*1.0 + 0.4*1.0 + 0.3*1.0 = 2.92
-    # estimate = 900 * 2.92 = 2628.0
+    # R16 face range = Cat4..Cat1 = 200..900; estimate = face * premium
     assert est.premium == pytest.approx(2.92)
-    assert est.face_value == 900
-    assert est.estimated_price == pytest.approx(2628.0)
+    assert est.face_value_low == 200
+    assert est.face_value_high == 900
+    assert est.estimated_price_low == pytest.approx(584.0)
+    assert est.estimated_price_high == pytest.approx(2628.0)
     assert est.is_estimate is True
     assert est.currency == "USD"
 
 
 def test_estimate_over_anchor_equals_premium(provider):
-    # This ratio is exactly what scoring consumes as price_vs_anchor.
+    # This ratio is exactly what scoring consumes as price_vs_anchor (and it is
+    # the same at both ends of the range).
     est = provider.get_estimated_price(
         _knockout("Quarter-finals"),
         PriceContext(matchup_appeal=0.6, slot_probability=0.5, days_to_match=15),
     )
-    assert est.estimated_price / est.face_value == pytest.approx(est.premium)
+    assert est.estimated_price_high / est.face_value_high == pytest.approx(est.premium)
+    assert est.estimated_price_low / est.face_value_low == pytest.approx(est.premium)
 
 
 def test_scarcity_raises_estimate_as_match_approaches(provider):

@@ -45,14 +45,16 @@ class PriceContext(BaseModel):
     matchup_appeal: float = 0.5
     slot_probability: float = 1.0
     days_to_match: int | None = None
-    category: str = "cat1"
 
 
 class PriceEstimate(BaseModel):
-    face_value: float  # the FIFA face-value anchor
-    estimated_price: float  # anchor x premium
-    premium: float  # the multiplier applied (estimated / face)
-    category: str
+    # Face value spans the seat categories (Cat 4 cheapest -> Cat 1 priciest);
+    # the same premium multiplier applies across the range.
+    face_value_low: float
+    face_value_high: float
+    estimated_price_low: float  # face_value_low x premium
+    estimated_price_high: float  # face_value_high x premium
+    premium: float
     currency: str
     is_estimate: bool = True
 
@@ -129,7 +131,11 @@ class EstimatedPriceProvider(PriceProvider):
         return float(table.get(category, table.get("cat1", 0.0)))
 
     def get_estimated_price(self, match: Match, context: PriceContext) -> PriceEstimate:
-        anchor = self.get_anchor(match, context.category)
+        stage = _stage_key(match.round, _is_marquee_group(match))
+        faces = [float(v) for v in self._stages.get(stage, {}).values()]
+        if not faces:
+            faces = [self.get_anchor(match)]
+        face_low, face_high = min(faces), max(faces)
         premium = _premium(
             stage_weight=stage_weight_for(match.round),
             matchup_appeal=context.matchup_appeal,
@@ -137,10 +143,11 @@ class EstimatedPriceProvider(PriceProvider):
             slot_probability=context.slot_probability,
         )
         return PriceEstimate(
-            face_value=anchor,
-            estimated_price=round(anchor * premium, 2),
+            face_value_low=face_low,
+            face_value_high=face_high,
+            estimated_price_low=round(face_low * premium, 2),
+            estimated_price_high=round(face_high * premium, 2),
             premium=premium,
-            category=context.category,
             currency=self._currency,
             is_estimate=True,
         )

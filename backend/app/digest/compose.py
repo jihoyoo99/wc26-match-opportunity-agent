@@ -30,8 +30,9 @@ Rules:
 - Echo the given numbers exactly. NEVER recompute, re-rank, or invent any \
 figure, team, probability, or price.
 - Mention the team(s) of interest; for projected knockout slots include their \
-probability; name the city/venue; give the estimated price vs face value and \
-make clear the price is an estimate to verify on FIFA.
+probability; name the city/venue; give the estimated price range vs the \
+face-value range (cheapest to priciest seat) and make clear the price is an \
+estimate to verify on FIFA.
 - Plain and factual. No hype, no emojis.
 - Return exactly one reason per slot_id you are given, keyed by that slot_id."""
 
@@ -72,8 +73,10 @@ class AnthropicDigestNarrator:
             "city": opp.city,
             "country": opp.country,
             "date": opp.date.isoformat() if opp.date else None,
-            "face_value": opp.face_value,
-            "estimated_price": opp.estimated_price,
+            "face_value_low": opp.face_value_low,
+            "face_value_high": opp.face_value_high,
+            "estimated_price_low": opp.estimated_price_low,
+            "estimated_price_high": opp.estimated_price_high,
             "is_estimate": opp.is_estimate,
             "score": round(opp.score, 1),
         }
