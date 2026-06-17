@@ -3,7 +3,7 @@
 **Status:** Final for build
 **Owner:** [Jiho Yoo]
 **Last updated:** 2026-06-17
-**One-liner:** A self-hosted full-stack app with an AI agent that, each day, projects which 2026 World Cup match slots your preferred teams are likely to occupy, anchors each against official FIFA face-value pricing, scores it, and emails you a short ranked digest with reasons and links. You set it up in an interactive UI; it recommends; you buy.
+**One-liner:** A self-hosted full-stack app with an AI agent that, each day, projects which 2026 World Cup match slots your preferred teams are likely to occupy, anchors each against official FIFA face-value pricing, scores it, and emails you a short ranked digest with reasons and links when there's something new (the dashboard always reflects the latest run). You set it up in an interactive UI; it recommends; you buy.
 
 ---
 
@@ -41,14 +41,14 @@ A self-hosted, open-source tool. The primary user runs their own instance (local
 1. **Set up in the UI (optional but easy).** Open the app, optionally describe in plain English what you care about (teams, budget, whether matchup matters more than price). Equivalent structured controls (team chips, max price, a price-vs-matchup slider, your email) are editable directly. Leave it all blank and it defaults to FIFA nation rankings.
 2. **Preview live.** Hit Preview and the agent re-runs against the latest data and re-ranks the dashboard immediately, so you see the effect of your choices.
 3. **Save & schedule.** Save your preferences and the daily email is scheduled.
-4. **Receive the daily digest by email.** Each day, a ranked, explained digest lands in your inbox with a link per item.
+4. **Receive a digest by email when there's something new.** The agent runs on a daily schedule; a ranked, explained digest (a link per item) is emailed only when a new opportunity appears — so you aren't nudged about the same slot twice. The dashboard always reflects the latest run, even on a day with nothing new.
 5. **Decide and buy manually.** The agent never buys; each item links out to FIFA to verify the real price.
 
 ## 6. Features (in scope for v1)
 
 - **Interactive setup UI:** plain-language input + structured controls; changes reflected on demand via Preview.
 - **Dashboard:** ranked opportunity cards showing match (or projected slot), venue/city/country, stage, projected team + confidence, estimated price vs face anchor, score, one-line reason, and a verify-on-FIFA link.
-- **Daily email digest:** the ranked list, delivered on a schedule.
+- **Email digest:** the ranked *new* opportunities, emailed on the daily schedule only when there's something new (deduped per slot + team, so an unchanged slot stays quiet; the dashboard always shows the latest run).
 - **Knockout-slot projection:** map fixed physical slots (match number, stadium, date) to the user's teams via bracket structure + a probability estimate from live standings.
 - **Opportunity scoring (location-agnostic):** combines matchup appeal, stage, price-vs-anchor, and slot probability, weighted by the user's matchup-vs-price preference. No geographic weighting in v1.
 - **Estimated pricing** anchored to FIFA face value, always labeled as an estimate, behind a swappable provider interface.

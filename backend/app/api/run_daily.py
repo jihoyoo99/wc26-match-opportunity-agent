@@ -36,7 +36,12 @@ def run_daily_endpoint(
         raise HTTPException(status_code=401, detail="Invalid or missing run token")
 
     prefs = PreferenceStore(settings.database_path).load()
-    result = run_daily(prefs, notifier=notifier, recipient=prefs.email)
+    result = run_daily(
+        prefs,
+        notifier=notifier,
+        recipient=prefs.email,
+        db_path=settings.database_path,
+    )
     return {
         "opportunities": len(result["opportunities"]),
         "emailed": result["sent"],

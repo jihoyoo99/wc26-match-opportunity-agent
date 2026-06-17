@@ -16,7 +16,7 @@ from __future__ import annotations
 import pathlib
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -24,7 +24,14 @@ from langgraph.graph import END, START, StateGraph
 from app.config import get_settings
 from app.digest import DigestNarrator, compose_reasons
 from app.ingest import load_fixture, load_live
-from app.models import Match, Opportunity, OpportunityTeam, Preferences, TournamentData
+from app.models import (
+    Match,
+    Opportunity,
+    OpportunityTeam,
+    Preferences,
+    Snapshot,
+    TournamentData,
+)
 from app.notify import Notifier, render_digest
 from app.pricing import EstimatedPriceProvider, PriceContext, PriceEstimate
 from app.projection import (
@@ -35,6 +42,7 @@ from app.projection import (
 from app.projection import project as project_slots
 from app.scoring import matchup_appeal_for, stage_weight_for, team_strength
 from app.scoring import score as score_fn
+from app.store import HistoryStore
 
 _MAX_OPPORTUNITIES = 10
 # When the user names no teams, default to this many top-ranked nations.
@@ -88,6 +96,9 @@ class AgentState(TypedDict, total=False):
     narrator: DigestNarrator | None
     notifier: Notifier | None
     recipient: str | None
+    db_path: str | None
+    run_at: datetime
+    new_opportunities: list[Opportunity]
     sent: bool
 
 
@@ -350,8 +361,18 @@ def compose(state: AgentState) -> dict:
 
 
 def persist(state: AgentState) -> dict:
-    # Snapshot/digest persistence (SQLite) lands in step 8.
-    return {}
+    # Daily-only. Without a db_path (legacy callers / tests that don't opt in)
+    # we skip persistence entirely, preserving prior behaviour.
+    db_path = state.get("db_path")
+    if not db_path:
+        return {}
+    run_at = state.get("run_at") or datetime.now(UTC)
+    opportunities = state.get("opportunities", [])
+    store = HistoryStore(db_path)
+    # Always record the snapshot — even a nothing-new run updates the "as of"
+    # timestamp, so "it ran, nothing new" stays distinguishable from "didn't run".
+    store.save_snapshot(Snapshot(run_at=run_at, opportunities=opportunities))
+    return {"run_at": run_at, "new_opportunities": store.new_opportunities(opportunities)}
 
 
 def notify(state: AgentState) -> dict:
@@ -359,8 +380,33 @@ def notify(state: AgentState) -> dict:
     recipient = state.get("recipient")
     if notifier is None or not recipient:
         return {"sent": False}
-    digest = render_digest(state.get("opportunities", []))
+
+    db_path = state.get("db_path")
+    if not db_path:
+        # Legacy path: no persistence/dedupe — email the full ranked list.
+        digest = render_digest(state.get("opportunities", []))
+        notifier.send(subject=digest.subject, html=digest.html, text=digest.text, to=recipient)
+        return {"sent": True}
+
+    # Deduped path: email only what's new. Nothing new => no email (the snapshot
+    # was still recorded in persist, so the run is on record either way).
+    new_opportunities = state.get("new_opportunities", [])
+    if not new_opportunities:
+        return {"sent": False}
+    digest = render_digest(new_opportunities)
     notifier.send(subject=digest.subject, html=digest.html, text=digest.text, to=recipient)
+    # Record the ledger + log the digest only after a successful send (a send
+    # that raises never marks anything alerted).
+    run_at = state.get("run_at") or datetime.now(UTC)
+    store = HistoryStore(db_path)
+    store.record_alerts(new_opportunities, run_at)
+    store.save_digest(
+        run_at,
+        subject=digest.subject,
+        text=digest.text,
+        html=digest.html,
+        opportunity_count=len(new_opportunities),
+    )
     return {"sent": True}
 
 
@@ -433,11 +479,13 @@ def run_daily(
     narrator: DigestNarrator | None = None,
     notifier: Notifier | None = None,
     recipient: str | None = None,
+    db_path: str | None = None,
 ) -> dict:
-    """Run the full daily path (compose + notify) and email the digest.
+    """Run the full daily path (compose + persist + notify).
 
-    Returns the ranked opportunities and whether an email was actually sent
-    (only when both a notifier and a recipient are present).
+    With a ``db_path`` the run records a snapshot, dedupes against the alert
+    ledger, and emails only what's new. Returns the ranked opportunities and
+    whether an email was actually sent.
     """
     state: AgentState = {
         "preferences": preferences,
@@ -452,6 +500,8 @@ def run_daily(
         state["notifier"] = notifier
     if recipient is not None:
         state["recipient"] = recipient
+    if db_path is not None:
+        state["db_path"] = db_path
     result = get_graph().invoke(state)
     return {
         "opportunities": result.get("opportunities", []),
