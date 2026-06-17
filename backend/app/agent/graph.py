@@ -21,8 +21,10 @@ from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+from app.digest import DigestNarrator, compose_reasons
 from app.ingest import load_fixture
 from app.models import Match, Opportunity, OpportunityTeam, Preferences, TournamentData
+from app.notify import Notifier, render_digest
 from app.pricing import EstimatedPriceProvider, PriceContext, PriceEstimate
 from app.projection import (
     FinishProbabilities,
@@ -78,9 +80,14 @@ class AgentState(TypedDict, total=False):
     preferences: Preferences
     tournament: TournamentData
     today: date
+    is_preview: bool
     group_probabilities: dict[str, dict[str, FinishProbabilities]]
     candidates: list[_Candidate]
     opportunities: list[Opportunity]
+    narrator: DigestNarrator | None
+    notifier: Notifier | None
+    recipient: str | None
+    sent: bool
 
 
 # --- Nodes ------------------------------------------------------------------
@@ -307,6 +314,37 @@ def _build_card(items: list[tuple[_Candidate, float]]) -> Opportunity:
     )
 
 
+# --- Daily-only nodes (skipped on the Preview path) -------------------------
+
+
+def compose(state: AgentState) -> dict:
+    # LLM-written reasons; compose_reasons falls back to the templated reasons
+    # when there is no API key or the call fails, so the digest always sends.
+    updated = compose_reasons(state.get("opportunities", []), narrator=state.get("narrator"))
+    return {"opportunities": updated}
+
+
+def persist(state: AgentState) -> dict:
+    # Snapshot/digest persistence (SQLite) lands in step 8.
+    return {}
+
+
+def notify(state: AgentState) -> dict:
+    notifier = state.get("notifier")
+    recipient = state.get("recipient")
+    if notifier is None or not recipient:
+        return {"sent": False}
+    digest = render_digest(state.get("opportunities", []))
+    notifier.send(subject=digest.subject, html=digest.html, text=digest.text, to=recipient)
+    return {"sent": True}
+
+
+def _route_after_score(state: AgentState) -> str:
+    # Only an explicit daily run continues to compose/notify; Preview (or any
+    # unspecified call) safely ends here, so no email is ever sent by accident.
+    return "daily" if state.get("is_preview") is False else "preview"
+
+
 # --- Graph wiring -----------------------------------------------------------
 
 
@@ -317,12 +355,20 @@ def build_graph():
     graph.add_node("project", project)
     graph.add_node("price", price)
     graph.add_node("score", score)
+    graph.add_node("compose", compose)
+    graph.add_node("persist", persist)
+    graph.add_node("notify", notify)
     graph.add_edge(START, "load_prefs")
     graph.add_edge("load_prefs", "ingest")
     graph.add_edge("ingest", "project")
     graph.add_edge("project", "price")
     graph.add_edge("price", "score")
-    graph.add_edge("score", END)
+    graph.add_conditional_edges(
+        "score", _route_after_score, {"preview": END, "daily": "compose"}
+    )
+    graph.add_edge("compose", "persist")
+    graph.add_edge("persist", "notify")
+    graph.add_edge("notify", END)
     return graph.compile()
 
 
@@ -343,8 +389,46 @@ def run_preview(
     today: date | None = None,
 ) -> list[Opportunity]:
     """Run the agent (no email) and return ranked opportunities."""
-    state: AgentState = {"preferences": preferences, "today": today or date.today()}
+    state: AgentState = {
+        "preferences": preferences,
+        "today": today or date.today(),
+        "is_preview": True,
+    }
     if tournament is not None:
         state["tournament"] = tournament
     result = get_graph().invoke(state)
     return result.get("opportunities", [])
+
+
+def run_daily(
+    preferences: Preferences,
+    *,
+    tournament: TournamentData | None = None,
+    today: date | None = None,
+    narrator: DigestNarrator | None = None,
+    notifier: Notifier | None = None,
+    recipient: str | None = None,
+) -> dict:
+    """Run the full daily path (compose + notify) and email the digest.
+
+    Returns the ranked opportunities and whether an email was actually sent
+    (only when both a notifier and a recipient are present).
+    """
+    state: AgentState = {
+        "preferences": preferences,
+        "today": today or date.today(),
+        "is_preview": False,
+    }
+    if tournament is not None:
+        state["tournament"] = tournament
+    if narrator is not None:
+        state["narrator"] = narrator
+    if notifier is not None:
+        state["notifier"] = notifier
+    if recipient is not None:
+        state["recipient"] = recipient
+    result = get_graph().invoke(state)
+    return {
+        "opportunities": result.get("opportunities", []),
+        "sent": result.get("sent", False),
+    }
