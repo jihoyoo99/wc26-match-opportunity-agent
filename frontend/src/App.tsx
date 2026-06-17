@@ -8,8 +8,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Bell } from "lucide-react";
 
-import { ApiError, getPreferences, postPreview, putPreferences } from "./lib/api";
+import {
+  ApiError,
+  getConfig,
+  getOpportunities,
+  getPreferences,
+  postPreview,
+  putPreferences,
+} from "./lib/api";
 import type { Opportunity, Preferences, PreferencesInput } from "./lib/types";
+import { formatDate } from "./lib/format";
 import SetupPanel, { type FormState } from "./components/SetupPanel";
 import Dashboard from "./components/Dashboard";
 
@@ -86,6 +94,10 @@ export default function App() {
   const [saved, setSaved] = useState(false);
   const [opportunities, setOpportunities] = useState<Opportunity[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Read-only public demo (DEMO_MODE on the deployed instance). When on, the
+  // panel + cards render from the latest stored snapshot — no live agent call.
+  const [demoMode, setDemoMode] = useState(false);
+  const [lastRun, setLastRun] = useState<string | null>(null);
 
   const update = useCallback((patch: Partial<FormState>) => {
     setForm((f) => ({ ...f, ...patch }));
@@ -108,11 +120,37 @@ export default function App() {
 
   const runPreview = useCallback(() => runPreviewFor(form), [form, runPreviewFor]);
 
-  // On first load: pull saved prefs, fill the form, then auto-Preview so the
-  // dashboard is populated without the user lifting a finger.
+  // On first load: check the mode, then either (demo) render the latest stored
+  // snapshot read-only, or (owner) pull saved prefs and auto-Preview live.
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      let demo = false;
+      try {
+        demo = (await getConfig()).demo_mode;
+      } catch {
+        /* Config unreachable: behave as the normal interactive instance. */
+      }
+      if (cancelled) return;
+      setDemoMode(demo);
+
+      if (demo) {
+        try {
+          const snap = await getOpportunities();
+          if (cancelled) return;
+          setForm(snap.preferences ? formFromPrefs(snap.preferences) : EMPTY_FORM);
+          setOpportunities(snap.opportunities);
+          setLastRun(snap.run_at);
+        } catch {
+          if (!cancelled) setOpportunities([]);
+        }
+        if (!cancelled) {
+          setLoadingPrefs(false);
+          setPreviewing(false); // demo never runs the live agent
+        }
+        return;
+      }
+
       let initial = EMPTY_FORM;
       try {
         initial = formFromPrefs(await getPreferences());
@@ -157,12 +195,14 @@ export default function App() {
             saving={saving}
             saved={saved}
             loadingPrefs={loadingPrefs}
+            readOnly={demoMode}
           />
           <Dashboard
             opportunities={opportunities}
             loading={previewing}
             error={error}
             onRetry={runPreview}
+            asOf={demoMode && lastRun ? formatDate(lastRun.slice(0, 10)) : undefined}
           />
         </div>
       </main>

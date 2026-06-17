@@ -10,6 +10,7 @@ export default defineConfig({
   server: {
     proxy: {
       "/health": "http://127.0.0.1:8000",
+      "/config": "http://127.0.0.1:8000",
       "/preferences": "http://127.0.0.1:8000",
       "/preview": "http://127.0.0.1:8000",
       "/opportunities": "http://127.0.0.1:8000",

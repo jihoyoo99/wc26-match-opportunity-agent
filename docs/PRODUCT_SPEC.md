@@ -53,7 +53,7 @@ A self-hosted, open-source tool. The primary user runs their own instance (local
 - **Opportunity scoring (location-agnostic):** combines matchup appeal, stage, price-vs-anchor, and slot probability, weighted by the user's matchup-vs-price preference. No geographic weighting in v1.
 - **Estimated pricing** anchored to FIFA face value, always labeled as an estimate, behind a swappable provider interface.
 - **History** persisted across runs so trends can develop over the tournament.
-- **Public read-only demo** of the dashboard.
+- **Public read-only demo:** a `DEMO_MODE` instance that shows the setup panel **read-only and prepopulated** with the preferences behind the latest run, alongside the ranked cards from that same stored run — so the panel and cards always agree. A visit serves the stored snapshot; it never triggers a live agent or LLM call.
 
 ## 7. Data & the honest price decision
 

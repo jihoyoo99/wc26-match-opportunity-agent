@@ -12,6 +12,8 @@ interface DashboardProps {
   loading: boolean;
   error: string | null;
   onRetry: () => void;
+  /** Formatted date of the stored run, shown in the read-only demo. */
+  asOf?: string;
 }
 
 function CardSkeleton() {
@@ -65,7 +67,13 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
   );
 }
 
-export default function Dashboard({ opportunities, loading, error, onRetry }: DashboardProps) {
+export default function Dashboard({
+  opportunities,
+  loading,
+  error,
+  onRetry,
+  asOf,
+}: DashboardProps) {
   const count = opportunities?.length ?? 0;
   // First load shows skeletons; a re-rank keeps the current cards (dimmed) so
   // the list doesn't flash back to empty between runs.
@@ -86,6 +94,8 @@ export default function Dashboard({ opportunities, loading, error, onRetry }: Da
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
             Re-ranking…
           </span>
+        ) : asOf ? (
+          <span className="shrink-0 text-[13px] text-ink-mute">Latest run · {asOf}</span>
         ) : (
           !error &&
           count > 0 && <span className="shrink-0 text-[13px] text-ink-mute">{count} ranked</span>

@@ -41,7 +41,7 @@ Two execution paths share the same agent:
 ### 3.1 Frontend (`frontend/`)
 - **Setup panel:** plain-language textarea; team chips; max-price input; price-vs-matchup slider; email field; Preview and Save buttons.
 - **Dashboard:** ranked opportunity cards (match/slot, venue/city/country, stage, projected team + confidence, estimated price vs face anchor with estimate label, score, one-line reason, verify-on-FIFA link).
-- **Read-only demo mode:** a flag that hides editing controls and renders the latest committed digest, for the public showcase.
+- **Read-only demo mode:** a `DEMO_MODE` flag that shows the setup panel read-only and prepopulated (inputs disabled, no Preview/Save) and renders the panel + cards from the latest stored snapshot (`GET /opportunities`), for the public showcase — no live agent/LLM call on a visit.
 
 ### 3.2 Backend API (`backend/app/api/`)
 - `GET /preferences` / `PUT /preferences` — read/update prefs (parses plain language via one LLM call on update).

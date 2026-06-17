@@ -2,7 +2,13 @@
 // proxies them to FastAPI on :8000 (see vite.config.ts); in production FastAPI
 // serves this UI from the same origin, so the same paths just work.
 
-import type { Opportunity, Preferences, PreferencesInput } from "./types";
+import type {
+  AppConfig,
+  LatestSnapshot,
+  Opportunity,
+  Preferences,
+  PreferencesInput,
+} from "./types";
 
 /** A failed HTTP call, carrying the status code so the UI can react to it. */
 export class ApiError extends Error {
@@ -30,6 +36,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(`${init?.method ?? "GET"} ${path} failed`, resp.status);
   }
   return (await resp.json()) as T;
+}
+
+export function getConfig(): Promise<AppConfig> {
+  return request<AppConfig>("/config");
+}
+
+export function getOpportunities(): Promise<LatestSnapshot> {
+  return request<LatestSnapshot>("/opportunities");
 }
 
 export function getPreferences(): Promise<Preferences> {

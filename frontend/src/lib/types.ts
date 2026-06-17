@@ -58,3 +58,15 @@ export interface PreferencesInput {
   matchup_vs_price_weight?: number | null;
   email?: string | null;
 }
+
+/** Public flags from GET /config, read at load to branch owner vs demo. */
+export interface AppConfig {
+  demo_mode: boolean;
+}
+
+/** GET /opportunities: the latest stored run (all null/empty if none yet). */
+export interface LatestSnapshot {
+  run_at: string | null;
+  preferences: Preferences | null;
+  opportunities: Opportunity[];
+}

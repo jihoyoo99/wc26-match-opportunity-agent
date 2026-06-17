@@ -4,7 +4,7 @@
 // every edit calls onChange so App always holds the single source of truth.
 
 import { useState } from "react";
-import { Check, Loader2, Play, Plus, Save, X } from "lucide-react";
+import { Check, Loader2, Lock, Play, Plus, Save, X } from "lucide-react";
 
 /** The editable form values. max_price is a string so the input can be empty. */
 export interface FormState {
@@ -24,12 +24,15 @@ interface SetupPanelProps {
   saving: boolean;
   saved: boolean;
   loadingPrefs: boolean;
+  /** Read-only demo: inputs disabled, no Preview/Save (set by DEMO_MODE). */
+  readOnly?: boolean;
 }
 
 const fieldClass =
   "w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink " +
   "placeholder:text-ink-mute focus:border-pitch-500 focus:outline-none " +
-  "focus:ring-2 focus:ring-pitch-500/20 transition-colors";
+  "focus:ring-2 focus:ring-pitch-500/20 transition-colors " +
+  "disabled:cursor-not-allowed disabled:bg-paper disabled:text-ink-soft";
 
 const labelClass = "mb-1.5 block text-[13px] font-medium text-ink";
 
@@ -67,6 +70,7 @@ export default function SetupPanel({
   saving,
   saved,
   loadingPrefs,
+  readOnly = false,
 }: SetupPanelProps) {
   const [draftTeam, setDraftTeam] = useState("");
 
@@ -87,9 +91,18 @@ export default function SetupPanel({
   return (
     <aside className="lg:sticky lg:top-20">
       <div className="rounded-2xl border border-line bg-surface p-5">
-        <h2 className="font-display text-lg">Set up your agent</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-lg">Set up your agent</h2>
+          {readOnly && (
+            <span className="inline-flex items-center gap-1 rounded-md border border-line bg-paper px-2 py-0.5 text-[11px] text-ink-mute">
+              <Lock className="h-3 w-3" aria-hidden /> Demo
+            </span>
+          )}
+        </div>
         <p className="mt-1 text-[13px] text-ink-mute">
-          Describe it in plain English, or use the controls.
+          {readOnly
+            ? "A read-only demo, showing the latest daily run."
+            : "Describe it in plain English, or use the controls."}
         </p>
 
         {loadingPrefs ? (
@@ -102,6 +115,7 @@ export default function SetupPanel({
             <textarea
               id="raw_text"
               rows={4}
+              disabled={readOnly}
               className={`${fieldClass} resize-none leading-relaxed`}
               placeholder="e.g. Follow Brazil and Mexico. Budget about $400 a ticket. I care more about big matchups than price."
               value={form.raw_text}
@@ -118,40 +132,44 @@ export default function SetupPanel({
                       className="inline-flex items-center gap-1.5 rounded-md border border-pitch-100 bg-pitch-50 px-2.5 py-1 text-[13px] text-pitch-800"
                     >
                       {team}
-                      <button
-                        type="button"
-                        aria-label={`Remove ${team}`}
-                        className={`rounded text-pitch-600 hover:text-pitch-800 ${focusRing}`}
-                        onClick={() => removeTeam(team)}
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </button>
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          aria-label={`Remove ${team}`}
+                          className={`rounded text-pitch-600 hover:text-pitch-800 ${focusRing}`}
+                          onClick={() => removeTeam(team)}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </span>
                   ))}
                 </div>
               )}
-              <div className="flex gap-2">
-                <input
-                  className={fieldClass}
-                  placeholder="Add a team and press Enter"
-                  value={draftTeam}
-                  onChange={(e) => setDraftTeam(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === ",") {
-                      e.preventDefault();
-                      addTeam();
-                    }
-                  }}
-                />
-                <button
-                  type="button"
-                  aria-label="Add team"
-                  onClick={addTeam}
-                  className={`flex shrink-0 items-center justify-center rounded-lg border border-line px-3 text-ink-soft hover:bg-paper ${focusRing}`}
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-              </div>
+              {!readOnly && (
+                <div className="flex gap-2">
+                  <input
+                    className={fieldClass}
+                    placeholder="Add a team and press Enter"
+                    value={draftTeam}
+                    onChange={(e) => setDraftTeam(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === ",") {
+                        e.preventDefault();
+                        addTeam();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Add team"
+                    onClick={addTeam}
+                    className={`flex shrink-0 items-center justify-center rounded-lg border border-line px-3 text-ink-soft hover:bg-paper ${focusRing}`}
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="mt-4">
@@ -165,6 +183,7 @@ export default function SetupPanel({
                 <input
                   id="max_price"
                   inputMode="numeric"
+                  disabled={readOnly}
                   className={`${fieldClass} pl-7 tabular`}
                   placeholder="No limit"
                   value={form.max_price}
@@ -191,8 +210,9 @@ export default function SetupPanel({
                 max={100}
                 step={1}
                 value={weightPct}
+                disabled={readOnly}
                 aria-label="Value versus matchup preference"
-                className="w-full accent-pitch-600"
+                className="w-full accent-pitch-600 disabled:cursor-not-allowed disabled:opacity-60"
                 onChange={(e) =>
                   onChange({ matchup_vs_price_weight: Number(e.target.value) / 100 })
                 }
@@ -210,6 +230,7 @@ export default function SetupPanel({
               <input
                 id="email"
                 type="email"
+                disabled={readOnly}
                 className={fieldClass}
                 placeholder="you@example.com"
                 value={form.email}
@@ -217,40 +238,49 @@ export default function SetupPanel({
               />
             </div>
 
-            <div className="mt-5 space-y-2">
-              <button
-                type="button"
-                onClick={onPreview}
-                disabled={previewing}
-                className={`flex w-full items-center justify-center gap-2 rounded-lg bg-pitch-700 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pitch-800 disabled:opacity-60 ${focusRing}`}
-              >
-                {previewing ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Play className="h-4 w-4" />
-                )}
-                {previewing ? "Re-ranking…" : "Preview"}
-              </button>
-              <button
-                type="button"
-                onClick={onSave}
-                disabled={saving}
-                className={`flex w-full items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm text-ink transition-colors hover:bg-paper disabled:opacity-60 ${focusRing}`}
-              >
-                {saving ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : saved ? (
-                  <Check className="h-4 w-4 text-pitch-700" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {saved ? "Saved" : "Save preferences"}
-              </button>
-            </div>
+            {readOnly ? (
+              <p className="mt-5 text-[12px] leading-relaxed text-ink-mute">
+                These are the preferences behind the run shown on the right. Run
+                your own instance to edit them and preview live.
+              </p>
+            ) : (
+              <>
+                <div className="mt-5 space-y-2">
+                  <button
+                    type="button"
+                    onClick={onPreview}
+                    disabled={previewing}
+                    className={`flex w-full items-center justify-center gap-2 rounded-lg bg-pitch-700 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pitch-800 disabled:opacity-60 ${focusRing}`}
+                  >
+                    {previewing ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Play className="h-4 w-4" />
+                    )}
+                    {previewing ? "Re-ranking…" : "Preview"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onSave}
+                    disabled={saving}
+                    className={`flex w-full items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm text-ink transition-colors hover:bg-paper disabled:opacity-60 ${focusRing}`}
+                  >
+                    {saving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : saved ? (
+                      <Check className="h-4 w-4 text-pitch-700" />
+                    ) : (
+                      <Save className="h-4 w-4" />
+                    )}
+                    {saved ? "Saved" : "Save preferences"}
+                  </button>
+                </div>
 
-            <p className="mt-3 text-[11px] leading-relaxed text-ink-mute">
-              Leave it all blank and I'll default to FIFA's top-ranked nations.
-            </p>
+                <p className="mt-3 text-[11px] leading-relaxed text-ink-mute">
+                  Leave it all blank and I'll default to FIFA's top-ranked nations.
+                </p>
+              </>
+            )}
           </div>
         )}
       </div>
