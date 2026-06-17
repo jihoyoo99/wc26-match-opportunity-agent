@@ -51,6 +51,11 @@ def parse_placeholder(text: str | None) -> tuple[str, int] | None:
     m = _SHORT_RE.match(text)
     if m:
         return f"Group {m.group(2).upper()}", int(m.group(1))
+    # Intentionally unhandled in v1, so the slot is left unprojected: best-third
+    # placeholders like "3A/B/C/D/F" and match-fed ones like "W74"/"L101"
+    # (Round of 16 -> Final). Both are deferred post-launch — projecting them
+    # would over-promise on the roughest, most conditional odds. See
+    # docs/data_source.md.
     return None
 
 
