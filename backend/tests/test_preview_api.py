@@ -36,7 +36,12 @@ def test_max_price_filters_results(client):
     assert resp.json() == []
 
 
-def test_empty_body_is_valid_and_returns_a_list(client):
+def test_empty_body_defaults_to_top_nations(client):
+    # Blank preferences should default to top-ranked nations, not return [].
     resp = client.post("/preview", json={})
     assert resp.status_code == 200
-    assert isinstance(resp.json(), list)
+    data = resp.json()
+    assert isinstance(data, list)
+    assert data  # non-empty
+    scores = [o["score"] for o in data]
+    assert scores == sorted(scores, reverse=True)

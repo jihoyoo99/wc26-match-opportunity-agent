@@ -6,8 +6,9 @@ from pathlib import Path
 import pytest
 
 from app.agent import run_preview
+from app.agent.graph import _default_teams
 from app.ingest import load_fixture
-from app.models import Preferences
+from app.models import Group, Preferences, Standing, TournamentData
 
 FIXTURE = Path(__file__).parent / "fixtures" / "worldcup_2026_sample.json"
 TODAY = date(2026, 6, 17)
@@ -61,8 +62,32 @@ def test_high_max_price_keeps_opportunities(tournament):
     assert len(_run(tournament, teams=["Brazil"], max_price=100_000.0)) >= 1
 
 
-def test_no_teams_yields_no_opportunities(tournament):
-    assert _run(tournament, teams=[]) == []
+def test_no_teams_defaults_to_a_ranked_nonempty_list(tournament):
+    # Spec: blank preferences default to top-ranked nations, not an empty list.
+    opps = _run(tournament, teams=[])
+    assert opps
+    scores = [o.score for o in opps]
+    assert scores == sorted(scores, reverse=True)
+
+
+def test_default_teams_picks_the_strongest_present():
+    g1 = ["Brazil", "Argentina", "France", "Spain", "Germany", "England"]  # all 1.0
+    g2 = ["Croatia", "Netherlands", "Senegal", "Cameroon", "Ghana", "Australia"]  # 0.8/0.6/0.5
+    data = TournamentData(
+        groups=[
+            Group(name="A", standings=[Standing(team=t) for t in g1]),
+            Group(name="B", standings=[Standing(team=t) for t in g2]),
+        ]
+    )
+    top = _default_teams(data)
+    assert len(top) == 8
+    # Six 1.0-tier nations (alphabetical on the strength tie) then the two 0.8s.
+    assert top == [
+        "Argentina", "Brazil", "England", "France", "Germany", "Spain",
+        "Croatia", "Netherlands",
+    ]
+    # The 0.6/0.5 minnows are excluded.
+    assert "Senegal" not in top and "Cameroon" not in top
 
 
 def test_opportunity_carries_price_and_reason(tournament):

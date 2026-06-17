@@ -29,10 +29,12 @@ from app.projection import (
     parse_placeholder,
 )
 from app.projection import project as project_slots
-from app.scoring import matchup_appeal_for, stage_weight_for
+from app.scoring import matchup_appeal_for, stage_weight_for, team_strength
 from app.scoring import score as score_fn
 
 _MAX_OPPORTUNITIES = 10
+# When the user names no teams, default to this many top-ranked nations.
+_DEFAULT_TEAM_COUNT = 8
 _FIFA_LINK = "https://www.fifa.com/en/tournaments/mens/worldcup/canadamexicousa2026/tickets"
 _SAMPLE_DATA = pathlib.Path(__file__).resolve().parent.parent / "ingest" / "sample_data.json"
 
@@ -44,6 +46,17 @@ def _get_provider() -> EstimatedPriceProvider:
     if _provider is None:
         _provider = EstimatedPriceProvider()
     return _provider
+
+
+def _default_teams(data: TournamentData, count: int = _DEFAULT_TEAM_COUNT) -> list[str]:
+    """Top-ranked nations present in the tournament, by the team-strength proxy.
+
+    Stands in for "FIFA nation rankings" when the user names no teams. Derived
+    from the loaded data so the defaults are always teams the tournament
+    actually contains.
+    """
+    teams = {s.team for group in data.groups for s in group.standings}
+    return sorted(teams, key=lambda t: (-team_strength(t), t))[:count]
 
 
 @dataclass
@@ -89,6 +102,9 @@ def project(state: AgentState) -> dict:
     data: TournamentData = state["tournament"]
     prefs: Preferences = state["preferences"]
     user_teams = {t.lower() for t in prefs.teams}
+    if not user_teams:
+        # No teams chosen: default to the strongest nations in the tournament.
+        user_teams = {t.lower() for t in _default_teams(data)}
 
     group_probs = {g.name: group_finish_probabilities(g) for g in data.groups}
     # Map each group's lowercased team names back to their canonical form.
