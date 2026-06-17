@@ -69,6 +69,13 @@ class Group(BaseModel):
 # --- Output: a ranked opportunity ------------------------------------------
 
 
+class OpportunityTeam(BaseModel):
+    """A team of interest involved in an opportunity, with its own odds."""
+
+    team: str
+    probability: float  # P(this team fills its slot); 1.0 for confirmed group matches
+
+
 class Opportunity(BaseModel):
     slot_id: str
     match_label: str
@@ -77,8 +84,10 @@ class Opportunity(BaseModel):
     city: str
     country: str
     date: datetime.date | None = None
+    # Headline = the highest-probability team; `teams` lists everyone involved.
     projected_team: str | None = None
     probability: float = 0.0
+    teams: list[OpportunityTeam] = Field(default_factory=list)
     face_value: float = 0.0
     estimated_price: float = 0.0
     is_estimate: bool = True

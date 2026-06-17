@@ -14,6 +14,7 @@ knockout slots its group feeds (with that team's own finish probability).
 from __future__ import annotations
 
 import pathlib
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date
 from typing import TypedDict
@@ -21,7 +22,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from app.ingest import load_fixture
-from app.models import Match, Opportunity, Preferences, TournamentData
+from app.models import Match, Opportunity, OpportunityTeam, Preferences, TournamentData
 from app.pricing import EstimatedPriceProvider, PriceContext, PriceEstimate
 from app.projection import (
     FinishProbabilities,
@@ -192,9 +193,13 @@ def price(state: AgentState) -> dict:
 
 def score(state: AgentState) -> dict:
     prefs: Preferences = state["preferences"]
-    opportunities: list[Opportunity] = []
+
+    # Score each surviving (team, slot) candidate.
+    scored: list[tuple[_Candidate, float]] = []
     for c in state.get("candidates", []):
         if c.price is None:
+            continue
+        if prefs.max_price is not None and c.price.estimated_price > prefs.max_price:
             continue
         breakdown = score_fn(
             matchup_appeal=matchup_appeal_for(c.my_team, c.opponent),
@@ -203,10 +208,15 @@ def score(state: AgentState) -> dict:
             slot_probability=c.probability,
             matchup_vs_price_weight=prefs.matchup_vs_price_weight,
         )
-        if prefs.max_price is not None and c.price.estimated_price > prefs.max_price:
-            continue
-        opportunities.append(_build_opportunity(c, breakdown.score))
+        scored.append((c, breakdown.score))
 
+    # One card per physical match: a match with several teams of interest is a
+    # single (stronger) opportunity, not one duplicate per team.
+    by_match: dict[int, list[tuple[_Candidate, float]]] = defaultdict(list)
+    for item in scored:
+        by_match[item[0].match.match_number].append(item)
+
+    opportunities = [_build_card(items) for items in by_match.values()]
     opportunities.sort(key=lambda o: o.score, reverse=True)
     return {"opportunities": opportunities[:_MAX_OPPORTUNITIES]}
 
@@ -214,46 +224,85 @@ def score(state: AgentState) -> dict:
 # --- Opportunity assembly ---------------------------------------------------
 
 
-def _venue_city(c: _Candidate) -> str:
-    return c.match.venue.city if c.match.venue and c.match.venue.city else ""
+def _venue_city(match: Match) -> str:
+    return match.venue.city if match.venue and match.venue.city else ""
 
 
-def _reason(c: _Candidate) -> str:
-    where = f" at {_venue_city(c)}" if _venue_city(c) else ""
+def _join(names: list[str]) -> str:
+    if len(names) == 1:
+        return names[0]
+    if len(names) == 2:
+        return f"{names[0]} and {names[1]}"
+    return f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def _reason(headline: _Candidate, teams: list[OpportunityTeam]) -> str:
+    where = f" at {_venue_city(headline.match)}" if _venue_city(headline.match) else ""
     money = (
-        f"est. ${c.price.estimated_price:,.0f} vs ${c.price.face_value:,.0f} "
-        f"face (estimate)"
+        f"est. ${headline.price.estimated_price:,.0f} vs "
+        f"${headline.price.face_value:,.0f} face (estimate)"
     )
-    if c.position is None:
-        return f"{c.my_team} face {c.opponent} in the group stage{where} - {money}."
+    multi = len(teams) > 1
+
+    if headline.position is None:  # confirmed group match
+        if multi:
+            who = _join([t.team for t in teams])
+            return f"{who} (all yours) meet in the group stage{where} - {money}."
+        return f"{teams[0].team} face {headline.opponent} in the group stage{where} - {money}."
+
+    # Projected knockout slot. We list each team's own odds rather than blending
+    # them into one number. Note this is a presentation choice, not a math
+    # limit: same-group teams contesting one slot are mutually exclusive, so
+    # their odds would validly add (Brazil 42% + Croatia 48% = 90% one of them
+    # wins the group). We keep them separate because the buyer cares *which*
+    # specific team lands there, and a blended figure hides that.
+    if multi:
+        odds = ", ".join(f"{t.team} {t.probability:.0%}" for t in teams)
+        return f"Your teams could reach this {headline.match.round} slot{where} ({odds}) - {money}."
     return (
-        f"{c.my_team} have a {c.probability:.0%} shot at this {c.match.round} "
-        f"slot{where} - {money}."
+        f"{teams[0].team} have a {teams[0].probability:.0%} shot at this "
+        f"{headline.match.round} slot{where} - {money}."
     )
 
 
-def _build_opportunity(c: _Candidate, score_value: float) -> Opportunity:
-    match = c.match
+def _build_card(items: list[tuple[_Candidate, float]]) -> Opportunity:
+    # Headline drives ranking score, price, and match fields = highest score.
+    headline, headline_score = max(items, key=lambda it: it[1])
+
+    # Distinct teams of interest in this match, keeping each team's best odds.
+    best_prob: dict[str, float] = {}
+    for candidate, _ in items:
+        best_prob[candidate.my_team] = max(
+            best_prob.get(candidate.my_team, 0.0), candidate.probability
+        )
+    teams = [
+        OpportunityTeam(team=team, probability=prob)
+        for team, prob in sorted(best_prob.items(), key=lambda kv: (-kv[1], kv[0]))
+    ]
+
+    match = headline.match
     venue = match.venue
-    if c.position is None:
+    if headline.position is None:
         label = f"{match.home_team} vs {match.away_team}"
     else:
-        label = f"{c.my_team} vs {c.opponent or 'TBD'}"
+        label = f"{headline.my_team} vs {headline.opponent or 'TBD'}"
+
     return Opportunity(
-        slot_id=c.slot_id,
+        slot_id=f"M{match.match_number}",
         match_label=label,
         round=match.round,
         venue=venue.name if venue else "",
         city=venue.city if venue else "",
         country=venue.country if venue else "",
         date=match.date,
-        projected_team=c.my_team,
-        probability=c.probability,
-        face_value=c.price.face_value,
-        estimated_price=c.price.estimated_price,
-        is_estimate=c.price.is_estimate,
-        score=score_value,
-        reason=_reason(c),
+        projected_team=headline.my_team,
+        probability=headline.probability,
+        teams=teams,
+        face_value=headline.price.face_value,
+        estimated_price=headline.price.estimated_price,
+        is_estimate=headline.price.is_estimate,
+        score=headline_score,
+        reason=_reason(headline, teams),
         link=_FIFA_LINK,
     )
 
